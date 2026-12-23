@@ -373,11 +373,52 @@ async def leave_recent(scr, focus, step):
         raise RuntimeError("Couldn't get back up to the Recently watched label")
     await to_all_channels(scr, step)
 
+async def from_recent_label(scr, tile, step, channel, recent=True):
+    """With the Recently watched label lit: play `channel` from there if it's there (and `recent`),
+    else from All Channels, walking from 101. Returns the same as switch()."""
+    spot = None
+    def loaded(a):
+        nonlocal spot
+        if tab(a) != "recent" or classify(a)[0] != "other" or (a[225:245, 95:290].mean(axis=2) > 120).sum() < 60:
+            return False
+        spot = find_tile(a, channel) if recent else None
+        return True
+    ready = await scr.wait_until(loaded, 6)
+    if ready and recent and spot is None:                # the numbers may still have been fading in
+        await scr.wait_until(loaded, 0.5)
+    if spot or (ready and recent and tile_number(scr.frame, 1, 3)):  # there, or maybe further down
+        await scr.tv.button("DOWN")
+        focus, scr.frame = await scr.wait_for("grid", 6)
+        if not spot:
+            focus = await scr.settled_grid()
+            focus, spot = await hunt(scr, focus, channel)
+        if spot:
+            await play_recent(scr, focus, spot, step)
+            return "recent", tile
+        await leave_recent(scr, focus, step)
+        return "top", await walk(scr, grid_moves(0, tile), tile, channel)
+    await to_all_channels(scr, step)
+    return "top", await walk(scr, grid_moves(0, tile), tile, channel)
+
+async def to_recent(scr, step):
+    """From a tile in All Channels to the Recently watched label. BACK goes to the All Channels label
+    from any row at once, and the other is to its left."""
+    await scr.tv.button("BACK")
+    if not await scr.wait_until(lambda a: classify(a)[0] != "grid" and tab(a) == "all", 4):
+        raise RuntimeError("BACK didn't go to the All Channels label")
+    await asyncio.sleep(0.2)
+    await press(scr.tv, ["LEFT"], delay=0.6)              # the numbers change a moment after the label
+    step("going by Recently watched")
+
 async def switch(scr, playing, tile, step, channel, recent=True):
     """Go to `channel`, thought to be at `tile`, from the tile playing; or, if Recently watched is what
     opens and has it, play it from there (if `recent`). Returns how it went, 'grid', 'recent' or
     'top' (walked from 101), and the tile it's at."""
     focus = await open_grid(scr, playing, step)
+    if focus is None and recent and len(grid_moves(playing, tile)) > 4:
+        await scr.settled_grid()                          # and from then on BACK opens Recently watched
+        await to_recent(scr, step)
+        return await from_recent_label(scr, tile, step, channel)
     if focus is None:
         return "grid", await walk(scr, grid_moves(playing, tile), tile, channel)
     if recent:
@@ -413,29 +454,7 @@ async def cold_start(tv, scr, tile, step, channel, recent=True):
     step("profile chosen")
     await press(tv, ["LEFT", "DOWN", "DOWN"], delay=0.6)
     await tv.button("ENTER")                              # Live TV
-    spot = None
-    def loaded(a):
-        nonlocal spot
-        if tab(a) != "recent" or classify(a)[0] != "other" or (a[225:245, 95:290].mean(axis=2) > 120).sum() < 60:
-            return False
-        spot = find_tile(a, channel) if recent else None
-        return True
-    ready = await scr.wait_until(loaded, 6)
-    if ready and recent and spot is None:                # the numbers may still have been fading in
-        await scr.wait_until(loaded, 0.5)
-    if spot or (ready and recent and tile_number(scr.frame, 1, 3)):  # there, or maybe further down
-        await tv.button("DOWN")
-        focus, scr.frame = await scr.wait_for("grid", 6)
-        if not spot:
-            focus = await scr.settled_grid()
-            focus, spot = await hunt(scr, focus, channel)
-        if spot:
-            await play_recent(scr, focus, spot, step)
-            return "recent", tile
-        await leave_recent(scr, focus, step)
-        return "top", await walk(scr, grid_moves(0, tile), tile, channel)
-    await to_all_channels(scr, step)
-    return "top", await walk(scr, grid_moves(0, tile), tile, channel)
+    return await from_recent_label(scr, tile, step, channel, recent)
 
 async def landed(scr, step):
     """Wait for the player banner and read the channel number off it; None if it can't be read."""
