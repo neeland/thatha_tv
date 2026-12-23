@@ -33,6 +33,7 @@ CHANGE_TIMEOUT = 300              # seconds before giving up on a stuck channel 
 WAIT_MESSAGE_EVERY = 5            # seconds between "please wait" pop-ups, so they don't pile up
 
 log = logging.getLogger("buttons")
+PREPARE = Path(__file__).parent / ".prepare"         # scripts/prepare-channels.sh asks for prepare() with this
 LOG_FILE = Path(__file__).parent / "thatha_tv.log"   # kept across reboots
 
 def key_name(code):
@@ -59,6 +60,8 @@ class Remote:
         self.busy = None          # what's being changed to ("CHANNEL 203", "THE NEXT CHANNEL"), or "power"
         self.adjusting = False    # a volume step is on its way to the TV
         self.last_message = 0
+        self.preparing = False    # going through the number buttons' channels
+        self.waiting = None       # a button pressed meanwhile, for when the current channel is up
         self.tasks = set()        # keeps pop-ups and changes alive until they finish
 
     def spawn(self, coro):
@@ -85,6 +88,9 @@ class Remote:
                 self.spawn(self.volume(VOLUME_KEYS[code]))
         elif held:
             pass                                              # only volume repeats while a button is held
+        elif self.preparing:
+            self.waiting = code
+            self.message(live_tv.two_lines(live_tv.DO_NOT_TOUCH, "ONE MOMENT PLEASE"))
         elif self.busy:
             self.message(live_tv.two_lines(live_tv.DO_NOT_TOUCH, "THE TV IS TURNING ON OR OFF" if self.busy == "power"
                                            else f"STILL CHANGING TO {self.busy}"))
@@ -103,6 +109,35 @@ class Remote:
             log.info("Button %s is not set up", key_name(code))
             self.message("That button is not set up")
 
+    async def prepare(self):
+        """Play each number button's channel once, so they're all in Recently watched, where changing to
+        them is quickest. Ends on the channel it began on, and stops early if a button is pressed."""
+        try:
+            tv, _ = await live_tv.connect(log.info, wake=False)
+        except Exception:
+            log.info("Prepare: the TV is off, not doing it")
+            self.busy = None
+            return
+        self.preparing, resting, first = True, live_tv.RESTING.exists(), live_tv.last_watched()
+        channels = [c for c in reversed(live_tv.SHORTCUTS) if c != first] + [first]
+        done = 0
+        try:
+            for channel in channels:
+                if self.waiting is not None:
+                    break
+                self.busy = live_tv.channel_label(channel)
+                done += await self.change(self.busy, channel=channel)
+            log.info("Prepare: finished, %d of %d channels", done, len(channels))
+            if resting and self.waiting is None:
+                tv, _ = await live_tv.connect(log.info, wake=False)
+                await live_tv.rest(tv)
+        except Exception:
+            log.exception("Prepare: stopped")
+        finally:
+            code, self.waiting, self.preparing, self.busy = self.waiting, None, False, None
+            if code is not None:
+                self.press(code)
+
     async def rouse(self):
         """A channel button while the picture is off: bring it back first."""
         if live_tv.RESTING.exists():
@@ -118,6 +153,11 @@ class Remote:
         put the sound back too."""
         while True:
             await asyncio.sleep(2)
+            if PREPARE.exists() and not self.busy:
+                PREPARE.unlink(missing_ok=True)
+                self.busy = "prepare"
+                self.spawn(self.prepare())
+                continue
             if self.busy or self.adjusting or not live_tv.RESTING.exists():
                 continue
             try:
@@ -192,9 +232,11 @@ class Remote:
                 await self.rouse()
                 await live_tv.main(**target)
             log.info("Done: %s", target)
+            return True
         except Exception:
             log.exception("Changing to %s failed", target)
             await say(live_tv.two_lines("⏳ SORRY, THAT DIDN'T WORK ⏳", "PLEASE PRESS THE BUTTON AGAIN"))
+            return False
         finally:
             self.busy = None
 
