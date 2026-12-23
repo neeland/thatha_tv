@@ -103,7 +103,36 @@ class Remote:
             log.info("Button %s is not set up", key_name(code))
             self.message("That button is not set up")
 
+    async def rouse(self):
+        """A channel button while the picture is off: bring it back first."""
+        if live_tv.RESTING.exists():
+            try:
+                tv, _ = await live_tv.connect(log.info, wake=False)
+            except Exception:
+                return                                        # really off: main() wakes it
+            if not await live_tv.wake_up(tv):
+                live_tv.STATE_FILE.unlink(missing_ok=True)
+
+    async def mind_sound(self):
+        """If the picture was brought back some other way (the LG remote, or the TV went off and on),
+        put the sound back too."""
+        while True:
+            await asyncio.sleep(2)
+            if self.busy or self.adjusting or not live_tv.RESTING.exists():
+                continue
+            try:
+                tv, _ = await live_tv.connect(log.info, wake=False)
+                if not self.busy and not await live_tv.screen_off(tv):
+                    await tv.set_mute(False)
+                    live_tv.RESTING.unlink(missing_ok=True)
+                    log.info("Picture was turned back on without the Pi: sound back on")
+            except Exception:
+                await asyncio.sleep(5)                        # really off
+
     async def volume(self, step):
+        if live_tv.RESTING.exists():
+            self.adjusting = False
+            return
         try:
             tv, _ = await live_tv.connect(log.info, wake=False)
             await getattr(tv, step)()
@@ -113,6 +142,9 @@ class Remote:
             self.adjusting = False
 
     async def mute(self):
+        if live_tv.RESTING.exists():
+            self.adjusting = False
+            return
         try:
             tv, _ = await live_tv.connect(log.info, wake=False)
             await tv.set_mute(not await tv.get_muted())
@@ -122,9 +154,8 @@ class Remote:
             self.adjusting = False
 
     async def power(self):
-        """On/off: turn the TV off if it's on; if it's off, turn it on straight to the last channel
-        watched (any slow DStv start happens now, under the waking-up message, not on the next
-        channel press)."""
+        """On/off: blank the picture and sound (DStv plays on), or bring them back. If the TV is really
+        off, turn it on straight to the last channel watched."""
         try:
             try:
                 tv, _ = await live_tv.connect(log.info, wake=False)
@@ -134,13 +165,22 @@ class Remote:
                 self.busy = live_tv.channel_label(channel)
                 await self.change(self.busy, channel=channel, resuming=True)  # wakes the TV, then starts DStv on it
                 return
-            log.info("Turning the TV off")
-            try:
-                await tv.power_off()
-            except Exception:
-                log.exception("Turning the TV off failed")
-            await live_tv.drop()
-            await asyncio.sleep(5)                            # a press now would just wake it again
+            if live_tv.RESTING.exists() or await live_tv.screen_off(tv):
+                playing = await live_tv.wake_up(tv)
+                log.info("Picture and sound back on, DStv %s", "still playing" if playing else "had stopped")
+                channel = live_tv.last_watched()
+                if playing:
+                    await live_tv.toast(tv, live_tv.two_lines("👋 HELLO B.A. 👋", f"YOU ARE WATCHING CHANNEL {channel}"))
+                else:
+                    live_tv.STATE_FILE.unlink(missing_ok=True)    # start DStv afresh
+                    self.busy = live_tv.channel_label(channel)
+                    await self.change(self.busy, channel=channel)
+                return
+            log.info("Picture and sound off, DStv plays on")
+            await live_tv.rest(tv)
+            await asyncio.sleep(1)                            # a double press shouldn't turn it back on
+        except Exception:
+            log.exception("On/off failed")
         finally:
             if self.busy == "power":
                 self.busy = None
@@ -149,6 +189,7 @@ class Remote:
         log.info("Changing to %s", target)
         try:
             async with asyncio.timeout(CHANGE_TIMEOUT):
+                await self.rouse()
                 await live_tv.main(**target)
             log.info("Done: %s", target)
         except Exception:
@@ -172,6 +213,7 @@ async def listen(device, remote):
 
 async def main():
     remote = Remote()
+    remote.spawn(remote.mind_sound())
     listening = {}
     while True:                                               # pick up the receiver whenever it's plugged in
         for path in evdev.list_devices():

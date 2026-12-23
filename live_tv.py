@@ -132,6 +132,32 @@ async def drop():
         except Exception:
             pass
 
+RESTING = Path(__file__).parent / ".resting"           # there while on/off has only blanked the TV
+
+async def screen_off(tv):
+    return (await tv.get_power_state()).get("state") == "Screen Off"
+
+async def rest(tv):
+    """'Off' for the on/off button: no picture or sound, but DStv plays on, so that turning it back on
+    takes half a second instead of half a minute (DStv is shut down when the TV really goes off)."""
+    RESTING.touch()                                       # first, so the sound always gets put back
+    await tv.set_mute(True)
+    await tv.request("com.webos.service.tvpower/power/turnOffScreen", {"standbyMode": "active"})
+
+async def wake_up(tv):
+    """Undo rest(). Returns whether DStv is still playing."""
+    if await screen_off(tv):
+        await tv.request("com.webos.service.tvpower/power/turnOnScreen", {"standbyMode": "active"})
+    await tv.set_mute(False)
+    RESTING.unlink(missing_ok=True)
+    if tv.tv_state.current_app_id != DSTV_ID:
+        return False
+    scr = Screen(tv)
+    try:                                                  # playing video captures as black
+        return await scr.wait_until(lambda a: classify(a)[0] in ("dark", "player"), 2)
+    finally:
+        await scr.close()
+
 async def connect(step, wake=True, known_off=False):
     """The kept connection if the TV still answers on it (saves ~1s a change), else a new one,
     waking the TV and waiting for it only if `wake`. Returns (tv, was_off). `known_off`: the caller
