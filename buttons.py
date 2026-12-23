@@ -132,7 +132,7 @@ class Remote:
                 channel = live_tv.last_watched()
                 log.info("Turning the TV on, to %s", channel)
                 self.busy = live_tv.channel_label(channel)
-                await self.change(self.busy, channel=channel)  # wakes the TV, then starts DStv on it
+                await self.change(self.busy, channel=channel, resuming=True)  # wakes the TV, then starts DStv on it
                 return
             log.info("Turning the TV off")
             try:

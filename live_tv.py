@@ -45,7 +45,7 @@ while True:                                               # drop learned tiles t
         break
     del SEEN[worst]
 TILES.update(SEEN); CONFIDENT.update(SEEN)
-LAST_TILE = max(TILES.values())
+LAST_TILE = max(TILES.values()) + 20   # room for channels DStv has added since lineup.json was built
 
 def position(number):
     """Where a channel number falls in the list's ascending order."""
@@ -67,21 +67,29 @@ def number_at(tile):
             return number
     return next((n for n, t in TILES.items() if t == tile and n in CONFIDENT), None)
 
-def located(number, steered):
-    """The tile the banner's `number` is playing from: where we steered to, unless that clashes
-    with where the banner has shown channels before (a key the TV dropped, or a wrong idea of
-    where we started); then where it was seen before, or failing that a guess (None if a guess)."""
-    if number in SEEN and not clashes(number, SEEN[number], SEEN):
-        return SEEN[number]
-    if not clashes(number, steered, SEEN):
-        return steered
-    return None
-
 def remember(number, tile):
-    """Banner showed `number` playing from `tile`."""
-    if SEEN.get(number) != tile:
+    """Banner showed `number` playing from `tile`. Channels learned before DStv last changed its list
+    can't be right any more if they clash with that, so forget those."""
+    old = clashes(number, tile, SEEN)
+    if SEEN.get(number) != tile or old:
+        for m in old:
+            del SEEN[m]
         SEEN[number] = tile; TILES[number] = tile; CONFIDENT.add(number)
         SEEN_FILE.write_text(json.dumps(SEEN, indent=1, sort_keys=True) + "\n")
+
+def next_hop(channel, seen, tile, cold):
+    """Tile to try for `channel` now the banner shows `seen` playing from `tile`, the tile we steered
+    to. The highlight's column was checked on the way, so that is where we are, whatever was learned
+    before: DStv adds and removes channels, which moves all the later ones. Learn from it only if we
+    walked from 101 (`cold`) or it agrees with the rest: else where we started may have been wrong."""
+    if cold or not clashes(seen, tile, SEEN):
+        remember(seen, tile)
+        to = tile_of(channel)
+    else:
+        to = tile + position(channel) - position(seen)
+    if to == tile:                                        # a channel lineup.json doesn't have: one along
+        to += 1 if int(channel) > int(seen) else -1
+    return to
 
 def power_on():
     """Wake the TV over the network (does nothing if it's already on). Sent a few times as Wi-Fi can drop one.
@@ -347,24 +355,23 @@ async def attempt(tv, playing, tile, channel, delta, what, step, opening=None):
                 await toast(tv, two_lines("⏳ NO MORE CHANNELS THIS WAY ⏳", "STAYING ON THIS CHANNEL"))
         step("ENTER, waiting for the picture")
         seen = await landed(scr, step)
-        for _ in range(4):                                # landed on the wrong channel: hop to the right one
+        low, high = -1, LAST_TILE + 1                     # tiles known to be before and after the channel
+        for _ in range(8):                                # landed on the wrong channel: hop to the right one
             if not channel or seen in (channel, None):
                 break
-            at = located(seen, tile)
-            if at == tile:
-                remember(seen, tile)                      # the list is off here: so the channels around it
-            at = tile_of(seen) if at is None else at      # are guessed right next time
-            to = tile if at != tile else tile + position(channel) - position(seen)
-            if to == at or not 0 <= to <= LAST_TILE:
-                break
+            to = next_hop(channel, seen, tile, playing is None)
+            if int(seen) < int(channel):
+                low = tile
+            else:
+                high = tile
+            to = max(low + 1, min(to, high - 1))
+            if to >= high:
+                break                                     # nothing left between them: it isn't in the list
             step(f"landed on {seen}, going on to tile {to}")
-            await switch(scr, at, to, step)
+            await switch(scr, tile, to, step)
             tile, seen = to, await landed(scr, step)
-        if seen:
-            at = located(seen, tile)
-            if at is not None:
-                remember(seen, at)
-            tile = tile_of(seen) if at is None else at
+        if seen and (playing is None or not clashes(seen, tile, SEEN)):
+            remember(seen, tile)
         if channel and seen is None:
             raise RuntimeError(f"Couldn't read the banner to check it's {channel}")  # never assume: go again
         if channel and seen != channel:
@@ -387,8 +394,9 @@ async def attempt(tv, playing, tile, channel, delta, what, step, opening=None):
         countdown.stop()
         await scr.close()
 
-async def main(channel=None, delta=0):
+async def main(channel=None, delta=0, resuming=False):
     """Play `channel`, or with delta +1/-1 the next/previous channel in the list (CH+/CH-).
+    `resuming`: it's the channel last watched, being put back on by the on/off button.
 
     If a go fails it tries again from a fresh start of DStv, which works from any state the app
     is in, so a failure only shows if all TRIES fail."""
@@ -409,7 +417,7 @@ async def main(channel=None, delta=0):
         step(f"not sure what's playing, going to {channel}")
     if channel:
         tile = tile_of(channel)
-        if playing == tile and not was_off:
+        if playing == tile and not was_off and last_watched() == channel:
             step(f"already on {channel}")
             return
         what = channel_label(channel)
@@ -418,7 +426,8 @@ async def main(channel=None, delta=0):
         what = channel_label(number_at(tile)) if number_at(tile) else ("THE NEXT CHANNEL" if delta > 0 else "THE PREVIOUS CHANNEL")
     opening = "🌅 WAKING UP · NEXT TIME IS QUICKER" if playing is None else None
     if was_off:
-        await toast(tv, two_lines("👋 HELLO B.A. 👋", "YOUR TV IS TURNING ON"))
+        await toast(tv, two_lines("👋 HELLO B.A. 👋", "SWITCHING TO THE CHANNEL YOU LAST USED" if resuming
+                                  else "YOUR TV IS TURNING ON"))
     for go in range(1, TRIES + 1):
         try:
             return await attempt(tv, playing, tile, channel, delta, what, step, opening)
