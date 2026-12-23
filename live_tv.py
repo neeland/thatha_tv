@@ -240,7 +240,7 @@ def off_by(frame, focus, channel):
             return 0
         away = guess if away is None else away
     if away is not None and abs(away) < 4:                # so near that it would have been on screen, but
-        return 0                                          # for a channel or two lineup.json doesn't have
+        return None                                        # for a channel or two lineup.json doesn't have
     return away
 
 async def walk(scr, keys, tile, channel):
@@ -248,8 +248,9 @@ async def walk(scr, keys, tile, channel):
     0.25s a key, which can drop one in 25, and DStv's list can have changed: so read the numbers on
     the tiles before pressing ENTER, and move again if they say so. Returns the tile it's at."""
     focus = await move(scr, keys, tile % 4, 0.25 if len(keys) > 5 else 0.4)
-    for _ in range(3 if scr.read_tiles else 0):
+    for _ in range(4 if scr.read_tiles else 0):
         away = off_by(scr.frame, focus, channel)
+        scr.sure = away == 0
         if not away or not 0 <= tile + away <= LAST_TILE:
             break
         log.info("the tiles say %s is %+d from here", channel, away)
@@ -276,6 +277,7 @@ async def play_recent(scr, focus, spot, step):
     """In Recently watched channels, go from the highlighted tile to the one at `spot` and play it."""
     step(f"found it in Recently watched, at {spot}")
     await move(scr, grid_moves(focus[0] * 4 + focus[1], spot[0] * 4 + spot[1]), spot[1])
+    scr.sure = True
     await scr.tv.button("ENTER")
 
 async def to_all_channels(scr, step):
@@ -439,7 +441,7 @@ async def landed(scr, step):
     """Wait for the player banner and read the channel number off it; None if it can't be read."""
     _, frame = await scr.wait_for("player", 20)
     number = banner_channel(frame)
-    for _ in range(10):                                   # the banner stays up a few seconds: try more frames
+    for _ in range(2 if scr.sure else 10):                # the banner stays up a few seconds: try more frames
         if number is not None:
             break
         a = await scr.grab()
@@ -462,6 +464,7 @@ async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=T
     if playing is None and channel == last_watched():     # it'll be in Recently watched
         moves = 0
     scr = Screen(tv)
+    scr.sure = False                                      # whether the tiles showed we're on the right one
     scr.read_tiles = recent                               # a retry goes by the banner alone
     # Measured: the grid opens in ~3s, moves take 0.4s each, the stream starts ~6.5s after ENTER
     countdown = Countdown(tv, what, (4 if playing is not None else 19) + 0.4 * moves + 7, opening)
@@ -472,6 +475,9 @@ async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=T
             via, tile = await switch(scr, playing, tile, step, channel, recent)
         step("ENTER, waiting for the picture")
         seen = await landed(scr, step)
+        if seen is None and scr.sure:                     # no reason to start DStv again
+            step(f"but its tile said {channel}")
+            seen = channel
         if via == "recent" and seen:                      # says nothing about where it is in All Channels
             tile = tile_of(seen)
         low, high = -1, LAST_TILE + 1                     # tiles known to be before and after the channel
@@ -495,7 +501,7 @@ async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=T
             step(f"landed on {seen}, going on to tile {to}")
             how, tile = await switch(scr, tile, to, step, channel, recent=False)
             via = "top" if how == "top" else via
-            seen = await landed(scr, step)
+            seen = await landed(scr, step) or (channel if scr.sure else None)
         if seen and via != "recent" and (via == "top" or not clashes(seen, tile, SEEN)):
             remember(seen, tile)
         if seen is None:
