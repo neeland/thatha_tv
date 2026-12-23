@@ -2,6 +2,7 @@ import asyncio
 import bisect
 import json
 import logging
+import socket
 import sys
 import time
 from pathlib import Path
@@ -11,6 +12,9 @@ from wakeonlan import wake
 from screen import Screen, banner_channel, classify, find_tile, home, profiles, tab, tile_number
 
 TV_IP, TV_MAC = "192.168.10.232", "F4:14:BF:E7:D2:7C"
+TV_IP_FILE = Path(__file__).parent / ".tv_ip"          # where find_tv() last found it, if it has moved
+if TV_IP_FILE.exists():
+    TV_IP = TV_IP_FILE.read_text().strip()
 DSTV_ID = "com.multichoice.tvapp"
 log = logging.getLogger("live_tv")
 CLIENT_KEY = (Path(__file__).parent / ".lgtv_client_key").read_text().strip()
@@ -109,6 +113,31 @@ def power_on():
                 pass
         time.sleep(0.5)
 
+async def find_tv(arp=Path("/proc/net/arp")):
+    """The router can give the TV another address: look for its MAC address on the network. Returns
+    whether it has moved, having taken note of where to."""
+    global TV_IP
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        for i in range(1, 255):                           # makes the Pi ask who has each address
+            try:
+                s.sendto(b"", (f"{TV_IP.rsplit('.', 1)[0]}.{i}", 9))
+            except OSError:
+                pass
+            if i % 32 == 0:
+                await asyncio.sleep(0.1)
+    await asyncio.sleep(1.5)
+    try:
+        rows = [line.split() for line in arp.read_text().splitlines()[1:]]
+    except OSError:
+        return False
+    found = [row[0] for row in rows if row[3].upper() == TV_MAC and row[2] != "0x0"]
+    if not found or TV_IP in found:
+        return False
+    log.info("The TV has moved from %s to %s", TV_IP, found[0])
+    TV_IP = found[0]
+    TV_IP_FILE.write_text(TV_IP + "\n")
+    return True
+
 async def toast(tv, message):
     """Pop-up message on the TV, so whoever is watching knows what's happening."""
     try:
@@ -181,7 +210,8 @@ async def connect(step, wake=True, known_off=False):
             raise
     step("TV not answering (off, or not on this network), sending wake-up")
     waking = asyncio.ensure_future(asyncio.to_thread(power_on))
-    end = time.monotonic() + 45
+    start = time.monotonic()
+    end, look = start + 60, start + 15                    # it's normally up well within 15s
     while time.monotonic() < end:                         # it refuses connections until it's up: keep asking
         tv = WebOsClient(TV_IP, CLIENT_KEY, connect_timeout=3)
         try:
@@ -192,6 +222,9 @@ async def connect(step, wake=True, known_off=False):
         except Exception as err:
             last = err
             await asyncio.sleep(0.3)
+            if time.monotonic() > look:
+                look += 20
+                await find_tv()
     raise RuntimeError(f"Could not reach the TV at {TV_IP} after waking it: {last!r}")
 
 def last_watched():
