@@ -513,9 +513,10 @@ async def main(channel=None, delta=0, resuming=False):
         what = channel_label(number_at(tile)) if number_at(tile) else ("THE NEXT CHANNEL" if delta > 0 else "THE PREVIOUS CHANNEL")
     opening = "🌅 WAKING UP · NEXT TIME IS QUICKER" if playing is None else None
     if resuming:
-        opening, what = "CHANGING TO YOUR LAST WATCHED CHANNEL", "YOUR LAST WATCHED CHANNEL"
+        what = f"YOUR LAST WATCHED CHANNEL {channel}"
+        opening = f"CHANGING TO {what}"
     if was_off:
-        await toast(tv, two_lines("👋 HELLO B.A. 👋", "SWITCHING TO THE CHANNEL YOU LAST USED" if resuming
+        await toast(tv, two_lines("👋 HELLO B.A. 👋", f"SWITCHING TO THE CHANNEL YOU LAST USED: {channel}" if resuming
                                   else "YOUR TV IS TURNING ON"))
     for go in range(1, TRIES + 1):
         try:
