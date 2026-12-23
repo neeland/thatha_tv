@@ -260,6 +260,18 @@ async def walk(scr, keys, tile, channel):
     await scr.tv.button("ENTER")
     return tile
 
+async def hunt(scr, focus, channel):
+    """Look for `channel` in Recently watched channels from its highlighted tile, scrolling down if
+    there are more than the two rows on screen. Returns the highlighted tile and the channel's, or
+    None for that if it isn't there."""
+    for _ in range(3):
+        spot = find_tile(scr.frame, channel, focus)
+        if spot or focus[0] == 1 or tile_number(scr.frame, 1, 3) is None:
+            break                                         # found, or the second row is the last
+        await scr.tv.button("DOWN"); await asyncio.sleep(0.4)
+        focus = await scr.settled_grid()
+    return focus, spot
+
 async def play_recent(scr, focus, spot, step):
     """In Recently watched channels, go from the highlighted tile to the one at `spot` and play it."""
     step(f"found it in Recently watched, at {spot}")
@@ -330,15 +342,17 @@ async def open_grid(scr, playing, step):
         await asyncio.sleep(0.1)
     await scr.tv.button("BACK")
     try:
-        focus, scr.frame = await scr.wait_for("grid", 8)  # slow for a minute or two after the TV turns on:
+        focus, scr.frame = await scr.wait_for("grid", 5)  # slow for a minute or two after the TV turns on:
                                                           # a second BACK then would leave the grid
     except TimeoutError:
         kind, _ = classify(await scr.grab())
         if kind not in ("dark", "player", "loading"):
             raise                                         # BACK did something else: don't press again blind
+        step("BACK did nothing, pressing it again")
         await scr.tv.button("BACK")                       # still on the picture: a stream that was still
         focus, scr.frame = await scr.wait_for("grid", 8)  # starting ignored the first BACK
     if tab(scr.frame) == "recent":
+        step("Recently watched is up")
         return focus                                      # it was played from Recently watched
     if focus[1] != playing % 4:
         raise RuntimeError(f"Grid opened on column {focus[1]}, but tile {playing} is in column {playing % 4}")
@@ -348,7 +362,11 @@ async def open_grid(scr, playing, step):
 async def leave_recent(scr, focus, step):
     """From a tile in Recently watched channels to 101 in All Channels."""
     # by way of the first column: UP from the others can end on another label
-    await press(scr.tv, ["LEFT"] * focus[1] + ["UP"] * (focus[0] + 1), delay=0.6)
+    await press(scr.tv, ["LEFT"] * focus[1], delay=0.6)
+    for _ in range(6):
+        await press(scr.tv, ["UP"], delay=0.6)
+        if classify(await scr.grab())[0] != "grid":
+            break
     if not await scr.wait_until(lambda a: classify(a)[0] != "grid" and tab(a) == "recent", 3):
         raise RuntimeError("Couldn't get back up to the Recently watched label")
     await to_all_channels(scr, step)
@@ -362,7 +380,7 @@ async def switch(scr, playing, tile, step, channel, recent=True):
         return "grid", await walk(scr, grid_moves(playing, tile), tile, channel)
     if recent:
         focus = await scr.settled_grid()                  # sets scr.frame
-        spot = find_tile(scr.frame, channel, focus)
+        focus, spot = await hunt(scr, focus, channel)
         if spot:
             await play_recent(scr, focus, spot, step)
             return "recent", tile
@@ -403,11 +421,17 @@ async def cold_start(tv, scr, tile, step, channel, recent=True):
     ready = await scr.wait_until(loaded, 6)
     if ready and recent and spot is None:                # the numbers may still have been fading in
         await scr.wait_until(loaded, 0.5)
-    if spot:
+    if spot or (ready and recent and tile_number(scr.frame, 1, 3)):  # there, or maybe further down
         await tv.button("DOWN")
-        focus, _ = await scr.wait_for("grid", 6)
-        await play_recent(scr, focus, spot, step)
-        return "recent", tile
+        focus, scr.frame = await scr.wait_for("grid", 6)
+        if not spot:
+            focus = await scr.settled_grid()
+            focus, spot = await hunt(scr, focus, channel)
+        if spot:
+            await play_recent(scr, focus, spot, step)
+            return "recent", tile
+        await leave_recent(scr, focus, step)
+        return "top", await walk(scr, grid_moves(0, tile), tile, channel)
     await to_all_channels(scr, step)
     return "top", await walk(scr, grid_moves(0, tile), tile, channel)
 
