@@ -407,8 +407,8 @@ async def main(channel=None, delta=0, resuming=False):
     playing = int(STATE_FILE.read_text()) if STATE_FILE.exists() else None
     if was_off and playing is not None:                   # DStv usually stays in memory while the TV is
         for _ in range(20):                               # off and comes back on the same channel: much
-            if tv.tv_state.current_app_id == DSTV_ID:     # quicker than starting it again
-                break
+            if tv.tv_state.current_app_id:                # quicker than starting it again. Anything else
+                break                                     # up (an input with no signal): start DStv now
             await asyncio.sleep(0.25)
     if tv.tv_state.current_app_id != DSTV_ID:
         playing = None
@@ -425,6 +425,8 @@ async def main(channel=None, delta=0, resuming=False):
         tile = playing + delta
         what = channel_label(number_at(tile)) if number_at(tile) else ("THE NEXT CHANNEL" if delta > 0 else "THE PREVIOUS CHANNEL")
     opening = "🌅 WAKING UP · NEXT TIME IS QUICKER" if playing is None else None
+    if resuming:
+        opening, what = "CHANGING TO YOUR LAST WATCHED CHANNEL", "YOUR LAST WATCHED CHANNEL"
     if was_off:
         await toast(tv, two_lines("👋 HELLO B.A. 👋", "SWITCHING TO THE CHANNEL YOU LAST USED" if resuming
                                   else "YOUR TV IS TURNING ON"))
