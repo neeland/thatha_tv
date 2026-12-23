@@ -120,6 +120,11 @@ The log is also kept in `~/thatha_tv/thatha_tv.log`, which survives reboots.
 
 ## Channel list
 
+**Recently watched first.** DStv's Live TV opens on *Recently watched channels*. If the wanted channel's
+number is on one of its tiles (`find_tile` in `screen.py`, samples in `tile_digits.npz`), it's played from
+there; otherwise the Pi walks All Channels. The banner confirms the channel either way. `lineup.json` was
+read off the TV itself on 2026-12-23, so don't overwrite it with `lineup.py`, which only guesses the tiles.
+
 `lineup.json` has every DStv channel and its tile in Live TV > All channels
 (4 to a row from 101), built by `lineup.py` from DStv's guide and checked
 against tiles seen on the TV; see `lineup.py` for how sure each one is. CH+ and

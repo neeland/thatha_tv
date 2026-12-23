@@ -9,942 +9,966 @@
   "number": "106",
   "name": "M Movies+",
   "tile": 1,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "107",
   "name": "M Movies Stars",
   "tile": 2,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "108",
   "name": "M Movies Legends",
   "tile": 3,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "109",
   "name": "SWITCH’D ON 109",
   "tile": 4,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "110",
   "name": "SWITCH’D ON 110",
   "tile": 5,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "112",
   "name": "Studio Universal",
   "tile": 6,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "113",
   "name": "MovieRoom",
   "tile": 7,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "114",
   "name": "KIX",
   "tile": 8,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "117",
   "name": "Universal TV",
   "tile": 9,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "118",
   "name": "TeleMundo",
   "tile": 10,
-  "confidence": "unsure"
+  "confidence": "seen"
  },
  {
   "number": "120",
   "name": "BBC Brit",
-  "tile": 10,
+  "tile": 11,
   "confidence": "seen"
  },
  {
   "number": "121",
   "name": "Discovery Channel",
-  "tile": 11,
-  "confidence": "inferred"
+  "tile": 12,
+  "confidence": "seen"
  },
  {
   "number": "122",
   "name": "Comedy Central",
-  "tile": 12,
-  "confidence": "inferred"
+  "tile": 13,
+  "confidence": "seen"
  },
  {
   "number": "124",
   "name": "Bravo",
-  "tile": 13,
-  "confidence": "inferred"
+  "tile": 14,
+  "confidence": "seen"
+ },
+ {
+  "number": "126",
+  "name": "",
+  "tile": 15,
+  "confidence": "seen"
  },
  {
   "number": "128",
   "name": "WWE Channel",
-  "tile": 14,
-  "confidence": "inferred"
+  "tile": 16,
+  "confidence": "seen"
  },
  {
   "number": "130",
   "name": "MTV",
-  "tile": 15,
-  "confidence": "inferred"
+  "tile": 17,
+  "confidence": "seen"
+ },
+ {
+  "number": "131",
+  "name": "",
+  "tile": 18,
+  "confidence": "seen"
  },
  {
   "number": "133",
   "name": "Novelas+",
-  "tile": 16,
-  "confidence": "inferred"
+  "tile": 19,
+  "confidence": "seen"
  },
  {
   "number": "134",
   "name": "BBC UKTV",
-  "tile": 17,
-  "confidence": "inferred"
+  "tile": 20,
+  "confidence": "seen"
  },
  {
   "number": "135",
   "name": "TLC South Africa",
-  "tile": 18,
-  "confidence": "inferred"
+  "tile": 21,
+  "confidence": "seen"
  },
  {
   "number": "136",
   "name": "Discovery Family",
-  "tile": 19,
-  "confidence": "inferred"
+  "tile": 22,
+  "confidence": "seen"
  },
  {
   "number": "137",
   "name": "TNT Africa",
-  "tile": 20,
-  "confidence": "inferred"
+  "tile": 23,
+  "confidence": "seen"
  },
  {
   "number": "138",
   "name": "eMovies",
-  "tile": 21,
+  "tile": 24,
   "confidence": "seen"
  },
  {
   "number": "140",
   "name": "eMovies Extra",
-  "tile": 22,
-  "confidence": "unsure"
+  "tile": 25,
+  "confidence": "seen"
  },
  {
   "number": "144",
   "name": "kykNET",
-  "tile": 23,
-  "confidence": "unsure"
+  "tile": 26,
+  "confidence": "seen"
  },
  {
   "number": "145",
   "name": "kykNET & kie",
-  "tile": 24,
-  "confidence": "unsure"
+  "tile": 27,
+  "confidence": "seen"
  },
  {
   "number": "146",
   "name": "kykNET NOU",
-  "tile": 25,
-  "confidence": "unsure"
+  "tile": 28,
+  "confidence": "seen"
  },
  {
   "number": "147",
   "name": "VIA",
-  "tile": 26,
-  "confidence": "unsure"
+  "tile": 29,
+  "confidence": "seen"
  },
  {
   "number": "148",
   "name": "KykNet Lekker",
-  "tile": 27,
-  "confidence": "unsure"
+  "tile": 30,
+  "confidence": "seen"
+ },
+ {
+  "number": "149",
+  "name": "",
+  "tile": 31,
+  "confidence": "seen"
  },
  {
   "number": "151",
   "name": "AfricaMagic Showcase",
-  "tile": 28,
-  "confidence": "unsure"
+  "tile": 32,
+  "confidence": "seen"
  },
  {
   "number": "152",
   "name": "AfricaMagic Epic",
-  "tile": 29,
-  "confidence": "unsure"
+  "tile": 33,
+  "confidence": "seen"
  },
  {
   "number": "154",
   "name": "AfricaMagic Family",
-  "tile": 30,
-  "confidence": "unsure"
+  "tile": 34,
+  "confidence": "seen"
  },
  {
   "number": "155",
   "name": "Real Time",
-  "tile": 31,
-  "confidence": "unsure"
+  "tile": 35,
+  "confidence": "seen"
  },
  {
   "number": "157",
   "name": "Moja Love",
-  "tile": 32,
-  "confidence": "unsure"
+  "tile": 36,
+  "confidence": "seen"
  },
  {
   "number": "158",
   "name": "Moja 9.9",
-  "tile": 33,
-  "confidence": "unsure"
+  "tile": 37,
+  "confidence": "seen"
  },
  {
   "number": "160",
   "name": "Star Khanya",
-  "tile": 34,
-  "confidence": "unsure"
+  "tile": 38,
+  "confidence": "seen"
  },
  {
   "number": "161",
   "name": "Mzansi Magic",
-  "tile": 35,
-  "confidence": "unsure"
+  "tile": 39,
+  "confidence": "seen"
+ },
+ {
+  "number": "162",
+  "name": "",
+  "tile": 40,
+  "confidence": "seen"
  },
  {
   "number": "163",
   "name": "Wethu +",
-  "tile": 36,
-  "confidence": "unsure"
- },
- {
-  "number": "164",
-  "name": "Mzansi Bioskop",
-  "tile": 37,
-  "confidence": "unsure"
+  "tile": 41,
+  "confidence": "seen"
  },
  {
   "number": "166",
   "name": "Zee World",
-  "tile": 38,
-  "confidence": "unsure"
+  "tile": 42,
+  "confidence": "seen"
  },
  {
   "number": "167",
   "name": "Star Life",
-  "tile": 37,
+  "tile": 43,
   "confidence": "seen"
  },
  {
   "number": "168",
   "name": "ROK",
-  "tile": 38,
-  "confidence": "inferred"
+  "tile": 44,
+  "confidence": "seen"
  },
  {
   "number": "169",
   "name": "Zee Zonke",
-  "tile": 39,
-  "confidence": "inferred"
+  "tile": 45,
+  "confidence": "seen"
  },
  {
   "number": "171",
   "name": "Discovery ID",
-  "tile": 40,
-  "confidence": "inferred"
+  "tile": 46,
+  "confidence": "seen"
  },
  {
   "number": "174",
   "name": "BBC Lifestyle",
-  "tile": 41,
-  "confidence": "inferred"
+  "tile": 47,
+  "confidence": "seen"
  },
  {
   "number": "175",
   "name": "Food Network",
-  "tile": 42,
-  "confidence": "inferred"
+  "tile": 48,
+  "confidence": "seen"
  },
  {
   "number": "176",
   "name": "The Home Channel",
-  "tile": 43,
-  "confidence": "inferred"
+  "tile": 49,
+  "confidence": "seen"
  },
  {
   "number": "177",
   "name": "HGTV",
-  "tile": 44,
-  "confidence": "inferred"
+  "tile": 50,
+  "confidence": "seen"
  },
  {
   "number": "179",
   "name": "Travel Channel",
-  "tile": 45,
-  "confidence": "inferred"
+  "tile": 51,
+  "confidence": "seen"
  },
  {
   "number": "181",
   "name": "National Geographic",
-  "tile": 46,
-  "confidence": "inferred"
+  "tile": 52,
+  "confidence": "seen"
  },
  {
   "number": "182",
   "name": "Nat Geo Wild",
-  "tile": 47,
-  "confidence": "inferred"
+  "tile": 53,
+  "confidence": "seen"
  },
  {
   "number": "183",
   "name": "WildEarth",
-  "tile": 48,
-  "confidence": "inferred"
+  "tile": 54,
+  "confidence": "seen"
  },
  {
   "number": "184",
   "name": "BBC Earth",
-  "tile": 49,
-  "confidence": "inferred"
+  "tile": 55,
+  "confidence": "seen"
  },
  {
   "number": "185",
   "name": "Curiosity Channel",
-  "tile": 50,
-  "confidence": "inferred"
+  "tile": 56,
+  "confidence": "seen"
  },
  {
   "number": "186",
   "name": "History",
-  "tile": 51,
-  "confidence": "inferred"
+  "tile": 57,
+  "confidence": "seen"
+ },
+ {
+  "number": "187",
+  "name": "",
+  "tile": 58,
+  "confidence": "seen"
  },
  {
   "number": "189",
   "name": "IGNITION",
-  "tile": 52,
-  "confidence": "inferred"
+  "tile": 59,
+  "confidence": "seen"
  },
  {
   "number": "190",
   "name": "Spice TV",
-  "tile": 53,
-  "confidence": "inferred"
+  "tile": 60,
+  "confidence": "seen"
  },
  {
   "number": "191",
   "name": "SABC 1",
-  "tile": 54,
-  "confidence": "inferred"
+  "tile": 61,
+  "confidence": "seen"
  },
  {
   "number": "192",
   "name": "SABC 2",
-  "tile": 55,
-  "confidence": "inferred"
+  "tile": 62,
+  "confidence": "seen"
  },
  {
   "number": "193",
   "name": "SABC 3",
-  "tile": 56,
-  "confidence": "inferred"
+  "tile": 63,
+  "confidence": "seen"
  },
  {
   "number": "194",
   "name": "eTV",
-  "tile": 57,
-  "confidence": "inferred"
+  "tile": 64,
+  "confidence": "seen"
  },
  {
   "number": "195",
   "name": "eExtra",
-  "tile": 58,
-  "confidence": "inferred"
+  "tile": 65,
+  "confidence": "seen"
+ },
+ {
+  "number": "198",
+  "name": "",
+  "tile": 66,
+  "confidence": "seen"
  },
  {
   "number": "199",
   "name": "SS Events",
-  "tile": 59,
-  "confidence": "inferred"
+  "tile": 67,
+  "confidence": "seen"
  },
  {
   "number": "200",
   "name": "SS Blitz",
-  "tile": 60,
-  "confidence": "inferred"
+  "tile": 68,
+  "confidence": "seen"
  },
  {
   "number": "201",
   "name": "SS Grandstand",
-  "tile": 61,
+  "tile": 69,
   "confidence": "seen"
  },
  {
   "number": "202",
   "name": "SS PSL",
-  "tile": 62,
-  "confidence": "inferred"
+  "tile": 70,
+  "confidence": "seen"
  },
  {
   "number": "203",
   "name": "SS Premier League",
-  "tile": 63,
+  "tile": 71,
   "confidence": "seen"
  },
  {
   "number": "204",
   "name": "SS La Liga",
-  "tile": 64,
+  "tile": 72,
   "confidence": "seen"
  },
  {
   "number": "205",
   "name": "SS Football",
-  "tile": 65,
-  "confidence": "inferred"
+  "tile": 73,
+  "confidence": "seen"
  },
  {
   "number": "206",
   "name": "SS Football Plus",
-  "tile": 66,
-  "confidence": "inferred"
+  "tile": 74,
+  "confidence": "seen"
  },
  {
   "number": "207",
   "name": "SS Kickoff",
-  "tile": 67,
-  "confidence": "inferred"
+  "tile": 75,
+  "confidence": "seen"
  },
  {
   "number": "208",
   "name": "SS Africa",
-  "tile": 68,
-  "confidence": "inferred"
+  "tile": 76,
+  "confidence": "seen"
  },
  {
   "number": "209",
   "name": "SS Action",
-  "tile": 69,
-  "confidence": "inferred"
+  "tile": 77,
+  "confidence": "seen"
  },
  {
   "number": "210",
   "name": "SS Extra",
-  "tile": 70,
-  "confidence": "inferred"
+  "tile": 78,
+  "confidence": "seen"
  },
  {
   "number": "211",
   "name": "SS Rugby",
-  "tile": 71,
-  "confidence": "inferred"
+  "tile": 79,
+  "confidence": "seen"
  },
  {
   "number": "212",
   "name": "SS Cricket",
-  "tile": 72,
+  "tile": 80,
   "confidence": "seen"
  },
  {
   "number": "213",
   "name": "SS Golf",
-  "tile": 73,
+  "tile": 81,
   "confidence": "seen"
  },
  {
   "number": "214",
   "name": "SS Tennis",
-  "tile": 74,
-  "confidence": "inferred"
+  "tile": 82,
+  "confidence": "seen"
  },
  {
   "number": "215",
   "name": "SS MotorSport",
-  "tile": 75,
-  "confidence": "inferred"
+  "tile": 83,
+  "confidence": "seen"
  },
  {
   "number": "216",
   "name": "SS Schools",
-  "tile": 76,
-  "confidence": "inferred"
+  "tile": 84,
+  "confidence": "seen"
  },
  {
   "number": "217",
   "name": "SS Extra 2",
-  "tile": 77,
-  "confidence": "inferred"
+  "tile": 85,
+  "confidence": "seen"
  },
  {
   "number": "218",
   "name": "ESPN",
-  "tile": 78,
-  "confidence": "inferred"
+  "tile": 86,
+  "confidence": "seen"
  },
  {
   "number": "219",
   "name": "ESPN 2",
-  "tile": 79,
-  "confidence": "inferred"
+  "tile": 87,
+  "confidence": "seen"
+ },
+ {
+  "number": "224",
+  "name": "",
+  "tile": 88,
+  "confidence": "seen"
  },
  {
   "number": "236",
   "name": "SportyTV",
-  "tile": 80,
-  "confidence": "inferred"
+  "tile": 89,
+  "confidence": "seen"
  },
  {
   "number": "240",
   "name": "Racing240",
-  "tile": 81,
-  "confidence": "inferred"
+  "tile": 90,
+  "confidence": "seen"
  },
  {
   "number": "241",
   "name": "SS Maximo",
-  "tile": 82,
-  "confidence": "inferred"
+  "tile": 91,
+  "confidence": "seen"
+ },
+ {
+  "number": "244",
+  "name": "",
+  "tile": 92,
+  "confidence": "seen"
+ },
+ {
+  "number": "245",
+  "name": "",
+  "tile": 93,
+  "confidence": "seen"
+ },
+ {
+  "number": "246",
+  "name": "",
+  "tile": 94,
+  "confidence": "seen"
+ },
+ {
+  "number": "247",
+  "name": "",
+  "tile": 95,
+  "confidence": "seen"
+ },
+ {
+  "number": "248",
+  "name": "",
+  "tile": 96,
+  "confidence": "seen"
  },
  {
   "number": "251",
   "name": "Soweto TV",
-  "tile": 83,
-  "confidence": "inferred"
+  "tile": 97,
+  "confidence": "seen"
  },
  {
   "number": "260",
   "name": "Mpuma Kapa TV",
-  "tile": 84,
-  "confidence": "inferred"
+  "tile": 98,
+  "confidence": "seen"
  },
  {
   "number": "261",
   "name": "1KZN TV",
-  "tile": 85,
-  "confidence": "inferred"
+  "tile": 99,
+  "confidence": "seen"
  },
  {
   "number": "262",
   "name": "Tshwane TV",
-  "tile": 86,
-  "confidence": "inferred"
+  "tile": 100,
+  "confidence": "seen"
  },
  {
   "number": "263",
   "name": "Cape Town TV",
-  "tile": 87,
-  "confidence": "inferred"
+  "tile": 101,
+  "confidence": "seen"
  },
  {
   "number": "265",
   "name": "GauTV",
-  "tile": 88,
-  "confidence": "inferred"
+  "tile": 102,
+  "confidence": "seen"
  },
  {
   "number": "292",
   "name": "Lesotho TV",
-  "tile": 89,
-  "confidence": "inferred"
- },
- {
-  "number": "299",
-  "name": "NTA International",
-  "tile": 90,
-  "confidence": "inferred"
+  "tile": 103,
+  "confidence": "seen"
  },
  {
   "number": "300",
   "name": "PlayRoom",
-  "tile": 91,
-  "confidence": "inferred"
+  "tile": 104,
+  "confidence": "seen"
  },
  {
   "number": "301",
   "name": "Cartoon Network",
-  "tile": 92,
-  "confidence": "inferred"
+  "tile": 105,
+  "confidence": "seen"
  },
  {
   "number": "302",
   "name": "Cartoonito",
-  "tile": 93,
-  "confidence": "inferred"
+  "tile": 106,
+  "confidence": "seen"
  },
  {
   "number": "303",
   "name": "Disney Channel",
-  "tile": 94,
-  "confidence": "inferred"
+  "tile": 107,
+  "confidence": "seen"
  },
  {
   "number": "304",
   "name": "DreamWorks",
-  "tile": 95,
-  "confidence": "inferred"
+  "tile": 108,
+  "confidence": "seen"
  },
  {
   "number": "305",
   "name": "Nickelodeon",
-  "tile": 96,
-  "confidence": "inferred"
+  "tile": 109,
+  "confidence": "seen"
  },
  {
   "number": "306",
   "name": "Cbeebies",
-  "tile": 97,
-  "confidence": "inferred"
+  "tile": 110,
+  "confidence": "seen"
  },
  {
   "number": "307",
   "name": "NickJr",
-  "tile": 98,
-  "confidence": "inferred"
+  "tile": 111,
+  "confidence": "seen"
  },
  {
   "number": "308",
   "name": "NickTOONS",
-  "tile": 99,
-  "confidence": "inferred"
+  "tile": 112,
+  "confidence": "seen"
  },
  {
   "number": "309",
   "name": "Disney Junior",
-  "tile": 100,
-  "confidence": "inferred"
- },
- {
-  "number": "310",
-  "name": "Jim Jam",
-  "tile": 101,
-  "confidence": "inferred"
+  "tile": 113,
+  "confidence": "seen"
  },
  {
   "number": "311",
   "name": "eToonz",
-  "tile": 102,
-  "confidence": "inferred"
+  "tile": 114,
+  "confidence": "seen"
  },
  {
   "number": "314",
   "name": "Moonbug",
-  "tile": 103,
-  "confidence": "inferred"
+  "tile": 115,
+  "confidence": "seen"
  },
  {
   "number": "319",
   "name": "Mindset",
-  "tile": 104,
-  "confidence": "inferred"
+  "tile": 116,
+  "confidence": "seen"
  },
  {
   "number": "320",
   "name": "Channel O",
-  "tile": 105,
-  "confidence": "inferred"
- },
- {
-  "number": "321",
-  "name": "Mzansi Music",
-  "tile": 106,
-  "confidence": "inferred"
+  "tile": 117,
+  "confidence": "seen"
  },
  {
   "number": "322",
   "name": "Base Pulse",
-  "tile": 107,
-  "confidence": "inferred"
+  "tile": 118,
+  "confidence": "seen"
  },
  {
   "number": "325",
   "name": "TRACE Urban",
-  "tile": 108,
-  "confidence": "inferred"
+  "tile": 119,
+  "confidence": "seen"
  },
  {
   "number": "326",
   "name": "TRACE Ngoma",
-  "tile": 109,
-  "confidence": "inferred"
+  "tile": 120,
+  "confidence": "seen"
  },
  {
   "number": "327",
   "name": "Sound City",
-  "tile": 110,
-  "confidence": "inferred"
+  "tile": 121,
+  "confidence": "seen"
  },
  {
   "number": "331",
   "name": "One Gospel",
-  "tile": 111,
-  "confidence": "inferred"
+  "tile": 122,
+  "confidence": "seen"
  },
  {
   "number": "332",
   "name": "TRACE Gospel",
-  "tile": 112,
-  "confidence": "inferred"
+  "tile": 123,
+  "confidence": "seen"
  },
  {
   "number": "340",
   "name": "Dumisa",
-  "tile": 113,
-  "confidence": "inferred"
+  "tile": 124,
+  "confidence": "seen"
  },
  {
   "number": "341",
   "name": "FAITH",
-  "tile": 114,
-  "confidence": "inferred"
+  "tile": 125,
+  "confidence": "seen"
  },
  {
   "number": "342",
   "name": "Day Star",
-  "tile": 115,
-  "confidence": "inferred"
+  "tile": 126,
+  "confidence": "seen"
  },
  {
   "number": "343",
   "name": "TBN",
-  "tile": 116,
-  "confidence": "inferred"
+  "tile": 127,
+  "confidence": "seen"
  },
  {
   "number": "344",
   "name": "Church TV",
-  "tile": 117,
-  "confidence": "inferred"
+  "tile": 128,
+  "confidence": "seen"
  },
  {
   "number": "345",
   "name": "iNX Prime",
-  "tile": 118,
-  "confidence": "inferred"
+  "tile": 129,
+  "confidence": "seen"
  },
  {
   "number": "347",
   "name": "Hilaal TV",
-  "tile": 119,
-  "confidence": "inferred"
+  "tile": 130,
+  "confidence": "seen"
  },
  {
   "number": "400",
   "name": "BBC News",
-  "tile": 120,
-  "confidence": "inferred"
+  "tile": 131,
+  "confidence": "seen"
  },
  {
   "number": "401",
   "name": "CNN International",
-  "tile": 121,
-  "confidence": "inferred"
+  "tile": 132,
+  "confidence": "seen"
  },
  {
   "number": "402",
   "name": "Sky News",
-  "tile": 122,
-  "confidence": "inferred"
+  "tile": 133,
+  "confidence": "seen"
  },
  {
   "number": "403",
   "name": "eNCA",
-  "tile": 123,
-  "confidence": "inferred"
+  "tile": 134,
+  "confidence": "seen"
  },
  {
   "number": "404",
   "name": "SABC News",
-  "tile": 124,
-  "confidence": "inferred"
+  "tile": 135,
+  "confidence": "seen"
  },
  {
   "number": "405",
   "name": "Newzroom Afrika",
-  "tile": 125,
-  "confidence": "inferred"
+  "tile": 136,
+  "confidence": "seen"
  },
  {
   "number": "406",
   "name": "Al Jazeera",
-  "tile": 126,
-  "confidence": "inferred"
+  "tile": 137,
+  "confidence": "seen"
  },
  {
   "number": "407",
   "name": "Russia Today",
-  "tile": 127,
-  "confidence": "inferred"
+  "tile": 138,
+  "confidence": "seen"
  },
  {
   "number": "408",
   "name": "Parliamentary Service",
-  "tile": 128,
-  "confidence": "inferred"
+  "tile": 139,
+  "confidence": "seen"
  },
  {
   "number": "409",
   "name": "CGTN News",
-  "tile": 129,
-  "confidence": "inferred"
+  "tile": 140,
+  "confidence": "seen"
  },
  {
   "number": "410",
   "name": "CNBC Africa",
-  "tile": 130,
-  "confidence": "inferred"
+  "tile": 141,
+  "confidence": "seen"
  },
  {
   "number": "411",
   "name": "Bloomberg Television",
-  "tile": 131,
-  "confidence": "inferred"
+  "tile": 142,
+  "confidence": "seen"
  },
  {
   "number": "412",
   "name": "Business Day",
-  "tile": 132,
-  "confidence": "inferred"
+  "tile": 143,
+  "confidence": "seen"
  },
  {
   "number": "413",
   "name": "NDTV 24x7",
-  "tile": 133,
-  "confidence": "inferred"
+  "tile": 144,
+  "confidence": "seen"
  },
  {
   "number": "414",
   "name": "EuroNews",
-  "tile": 134,
-  "confidence": "inferred"
+  "tile": 145,
+  "confidence": "seen"
  },
  {
   "number": "415",
   "name": "France 24",
-  "tile": 135,
-  "confidence": "inferred"
+  "tile": 146,
+  "confidence": "seen"
  },
  {
   "number": "416",
   "name": "Arise News",
-  "tile": 136,
-  "confidence": "inferred"
+  "tile": 147,
+  "confidence": "seen"
  },
  {
   "number": "417",
   "name": "Africanews",
-  "tile": 137,
-  "confidence": "inferred"
+  "tile": 148,
+  "confidence": "seen"
+ },
+ {
+  "number": "424",
+  "name": "",
+  "tile": 149,
+  "confidence": "seen"
+ },
+ {
+  "number": "424",
+  "name": "",
+  "tile": 150,
+  "confidence": "seen"
+ },
+ {
+  "number": "425",
+  "name": "",
+  "tile": 151,
+  "confidence": "seen"
  },
  {
   "number": "430",
   "name": "RAI International",
-  "tile": 138,
-  "confidence": "inferred"
+  "tile": 152,
+  "confidence": "seen"
  },
  {
   "number": "431",
   "name": "NHK",
-  "tile": 139,
-  "confidence": "inferred"
+  "tile": 153,
+  "confidence": "seen"
  },
  {
   "number": "435",
   "name": "RTPmundo (P)",
-  "tile": 140,
-  "confidence": "inferred"
- },
- {
-  "number": "437",
-  "name": "TV5 Monde Afrique",
-  "tile": 141,
-  "confidence": "inferred"
+  "tile": 154,
+  "confidence": "seen"
  },
  {
   "number": "447",
   "name": "CCTV 4",
-  "tile": 142,
-  "confidence": "inferred"
- },
- {
-  "number": "450",
-  "name": "SET Asia",
-  "tile": 143,
-  "confidence": "inferred"
- },
- {
-  "number": "452",
-  "name": "ZeeTV",
-  "tile": 144,
-  "confidence": "inferred"
+  "tile": 155,
+  "confidence": "seen"
  },
  {
   "number": "453",
   "name": "Star Plus",
-  "tile": 145,
-  "confidence": "inferred"
- },
- {
-  "number": "455",
-  "name": "Star Vijay",
-  "tile": 146,
-  "confidence": "inferred"
- },
- {
-  "number": "456",
-  "name": "Colors",
-  "tile": 147,
-  "confidence": "inferred"
- },
- {
-  "number": "457",
-  "name": "SET Max",
-  "tile": 148,
-  "confidence": "inferred"
- },
- {
-  "number": "460",
-  "name": "Zee Cinema",
-  "tile": 149,
-  "confidence": "inferred"
- },
- {
-  "number": "489",
-  "name": "Maaddii Abol",
-  "tile": 150,
-  "confidence": "inferred"
- },
- {
-  "number": "510",
-  "name": "Telemundo (P)",
-  "tile": 151,
-  "confidence": "inferred"
+  "tile": 156,
+  "confidence": "seen"
  },
  {
   "number": "512",
   "name": "My Channel Africa (P)",
-  "tile": 152,
-  "confidence": "inferred"
+  "tile": 157,
+  "confidence": "seen"
  },
  {
   "number": "560",
   "name": "TVM I (P)",
-  "tile": 153,
-  "confidence": "inferred"
+  "tile": 158,
+  "confidence": "seen"
  },
  {
-  "number": "877",
-  "name": "Kosmos 94.1",
-  "tile": 154,
-  "confidence": "inferred"
+  "number": "950",
+  "name": "",
+  "tile": 159,
+  "confidence": "seen"
+ },
+ {
+  "number": "951",
+  "name": "",
+  "tile": 160,
+  "confidence": "seen"
+ },
+ {
+  "number": "952",
+  "name": "",
+  "tile": 161,
+  "confidence": "seen"
  }
 ]
