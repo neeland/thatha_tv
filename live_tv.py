@@ -5,11 +5,10 @@ import logging
 import sys
 import time
 from pathlib import Path
-import numpy as np
 from aiowebostv import WebOsClient
 from PIL import Image
 from wakeonlan import wake
-from screen import Screen, banner_channel, classify, find_tile, home, profiles, tab
+from screen import Screen, banner_channel, classify, find_tile, home, profiles, tab, tile_number
 
 TV_IP, TV_MAC = "192.168.10.232", "F4:14:BF:E7:D2:7C"
 DSTV_ID = "com.multichoice.tvapp"
@@ -181,7 +180,7 @@ def grid_moves(src, dst):
     return (["DOWN" if downs > 0 else "UP"] * abs(downs) +
             ["RIGHT" if rights > 0 else "LEFT"] * abs(rights))
 
-async def move(scr, keys, col):
+async def move(scr, keys, col, pace=0.4):
     """Move the grid highlight, and check it ends in column `col`.
 
     Only called once the grid is up and highlighting a tile: keys sent while it is still
@@ -189,15 +188,49 @@ async def move(scr, keys, col):
     at the top, so only the column can be checked here; the banner confirms the rest.
     """
     for key in keys:                                      # 0.3s dropped one of 15 DOWNs once
-        await scr.tv.button(key); await asyncio.sleep(0.4)
+        await scr.tv.button(key); await asyncio.sleep(pace)
     focus = await scr.settled_grid()
     if focus[1] != col:
         raise RuntimeError(f"Grid highlight ended on {focus}, expected column {col}")
+    return focus
 
-async def walk(scr, keys, tile):
-    """Move the grid highlight to a tile and play it."""
-    await move(scr, keys, tile % 4)
+def off_by(frame, focus, channel):
+    """How many tiles further on `channel` is than the highlighted tile in All Channels, going by the
+    numbers on the tiles around it (the highlighted one is enlarged and can't be read). 0 if it's
+    the highlighted one, None if nothing could be read."""
+    tiles = [(r, c) for r in range(2) for c in range(4) if (r, c) != focus]
+    tiles.sort(key=lambda t: (abs(t[0] - focus[0]), abs(t[1] - focus[1])))
+    away = None
+    for r, c in tiles:
+        number, ahead = tile_number(frame, r, c), (r - focus[0]) * 4 + c - focus[1]
+        if number == channel:
+            return ahead
+        if number is None:
+            continue
+        guess = position(channel) - position(number) + ahead
+        if guess == 0:
+            return 0
+        away = guess if away is None else away
+    if away is not None and abs(away) < 4:                # so near that it would have been on screen, but
+        return 0                                          # for a channel or two lineup.json doesn't have
+    return away
+
+async def walk(scr, keys, tile, channel):
+    """Move the grid highlight to `channel`, thought to be at `tile`, and play it. A long walk goes at
+    0.25s a key, which can drop one in 25, and DStv's list can have changed: so read the numbers on
+    the tiles before pressing ENTER, and move again if they say so. Returns the tile it's at."""
+    focus = await move(scr, keys, tile % 4, 0.25 if len(keys) > 5 else 0.4)
+    for _ in range(3 if scr.read_tiles else 0):
+        away = off_by(scr.frame, focus, channel)
+        if not away or not 0 <= tile + away <= LAST_TILE:
+            break
+        log.info("the tiles say %s is %+d from here", channel, away)
+        here = tile - tile % 4 + focus[1]
+        focus = await move(scr, grid_moves(here, here + away), (here + away) % 4, 0.4)
+        if away % 4:                                      # not just rows lost on the way: the list differs
+            tile += away
     await scr.tv.button("ENTER")
+    return tile
 
 async def play_recent(scr, focus, spot, step):
     """In Recently watched channels, go from the highlighted tile to the one at `spot` and play it."""
@@ -286,61 +319,32 @@ async def open_grid(scr, playing, step):
 
 async def leave_recent(scr, focus, step):
     """From a tile in Recently watched channels to 101 in All Channels."""
-    await press(scr.tv, ["UP"] * (focus[0] + 1), delay=0.6)
+    # by way of the first column: UP from the others can end on another label
+    await press(scr.tv, ["LEFT"] * focus[1] + ["UP"] * (focus[0] + 1), delay=0.6)
     if not await scr.wait_until(lambda a: classify(a)[0] != "grid" and tab(a) == "recent", 3):
         raise RuntimeError("Couldn't get back up to the Recently watched label")
     await to_all_channels(scr, step)
 
-async def switch(scr, playing, tile, step, channel=None):
-    """Go to `tile` from the one playing; or, if Recently watched is what opens and has `channel` in
-    it, play it from there. Returns how it went: 'grid', 'recent', or 'top' (walked from 101)."""
+async def switch(scr, playing, tile, step, channel, recent=True):
+    """Go to `channel`, thought to be at `tile`, from the tile playing; or, if Recently watched is what
+    opens and has it, play it from there (if `recent`). Returns how it went, 'grid', 'recent' or
+    'top' (walked from 101), and the tile it's at."""
     focus = await open_grid(scr, playing, step)
     if focus is None:
-        await walk(scr, grid_moves(playing, tile), tile)
-        return "grid"
-    if channel:
+        return "grid", await walk(scr, grid_moves(playing, tile), tile, channel)
+    if recent:
         focus = await scr.settled_grid()                  # sets scr.frame
         spot = find_tile(scr.frame, channel, focus)
         if spot:
             await play_recent(scr, focus, spot, step)
-            return "recent"
+            return "recent", tile
     await leave_recent(scr, focus, step)
-    await walk(scr, grid_moves(0, tile), tile)
-    return "top"
+    return "top", await walk(scr, grid_moves(0, tile), tile, channel)
 
-async def step_tile(scr, playing, delta, step):
-    """CH+/CH-: play the next or previous tile, or None at either end of the list (the same
-    channel plays on). No channel list needed: the end shows on screen, as a RIGHT that doesn't
-    move the highlight or a DOWN that doesn't scroll the grid."""
-    focus = await open_grid(scr, playing, step)
-    if focus is not None:                                 # find the channel in All Channels first
-        await leave_recent(scr, focus, step)
-        await move(scr, grid_moves(0, playing), playing % 4)
-    col, tile = playing % 4, playing + delta
-    if tile < 0:
-        end = True                                        # 101 is the first; UP from it leaves the grid
-    elif tile // 4 == playing // 4:                       # same row: one step sideways
-        await scr.tv.button("RIGHT" if delta > 0 else "LEFT")
-        focus = await scr.settled_grid()
-        end = focus[1] == col
-        if not end and focus[1] != tile % 4:
-            raise RuntimeError(f"Grid highlight ended on {focus}, expected column {tile % 4}")
-    else:                                                 # next or previous row, then to its far end
-        await scr.settled_grid()
-        before = scr.frame
-        await scr.tv.button("DOWN" if delta > 0 else "UP")
-        await scr.settled_grid()
-        end = np.abs(scr.frame - before).mean() < 3
-        if not end:
-            await walk(scr, ["LEFT" if delta > 0 else "RIGHT"] * 3, tile)
-            return tile
-    await scr.tv.button("ENTER")                          # plays the highlighted tile
-    return None if end else tile
-
-async def cold_start(tv, scr, tile, step, channel=None):
+async def cold_start(tv, scr, tile, step, channel, recent=True):
     """Restart DStv so we always walk from the same screen, whatever state the app was in. Live TV
-    opens on Recently watched channels: if `channel` is there it's played from there ('recent'),
-    else from All Channels, walking from 101 ('top'). Each wait ends when the next screen is up, or
+    opens on Recently watched channels: if `channel` is there it's played from there (if `recent`),
+    else from All Channels, walking from 101. Returns the same as switch(). Each wait ends when the next screen is up, or
     after the time that has always been enough."""
     try:
         await tv.close_app(DSTV_ID); await asyncio.sleep(1.5)
@@ -366,19 +370,18 @@ async def cold_start(tv, scr, tile, step, channel=None):
         nonlocal spot
         if tab(a) != "recent" or classify(a)[0] != "other" or (a[225:245, 95:290].mean(axis=2) > 120).sum() < 60:
             return False
-        spot = find_tile(a, channel) if channel else None
+        spot = find_tile(a, channel) if recent else None
         return True
     ready = await scr.wait_until(loaded, 6)
-    if ready and channel and spot is None:                # the numbers may still have been fading in
+    if ready and recent and spot is None:                # the numbers may still have been fading in
         await scr.wait_until(loaded, 0.5)
     if spot:
         await tv.button("DOWN")
         focus, _ = await scr.wait_for("grid", 6)
         await play_recent(scr, focus, spot, step)
-        return "recent"
+        return "recent", tile
     await to_all_channels(scr, step)
-    await walk(scr, grid_moves(0, tile), tile)
-    return "top"
+    return "top", await walk(scr, grid_moves(0, tile), tile, channel)
 
 async def landed(scr, step):
     """Wait for the player banner and read the channel number off it; None if it can't be read."""
@@ -400,49 +403,33 @@ class Landed(RuntimeError):
     def __init__(self, message, tile):
         super().__init__(message); self.tile = tile
 
-async def attempt(tv, playing, tile, channel, delta, what, step, opening=None, recent=True):
-    """One go at playing `tile`: from the grid if `playing` (the tile DStv is on) is known, else by
-    restarting DStv. Returns the tile playing at the end. CH+/CH- (no `channel`) may stay put at
-    either end of the list."""
-    if playing is None:
-        moves = tile // 4 + tile % 4
-    elif channel:
-        moves = len(grid_moves(playing, tile))
-    else:
-        moves = 1 if tile // 4 == playing // 4 else 4
-    scr = Screen(tv)
-    # Measured: the grid opens in ~3s, moves take 0.4s each, the stream starts ~6.5s after ENTER
+async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=True):
+    """One go at playing `channel`, thought to be at `tile`: from the grid if `playing` (the tile DStv
+    is on) is known, else by restarting DStv. Returns the tile playing at the end."""
+    moves = tile // 4 + tile % 4 if playing is None else len(grid_moves(playing, tile))
     if playing is None and channel == last_watched():     # it'll be in Recently watched
         moves = 0
+    scr = Screen(tv)
+    scr.read_tiles = recent                               # a retry goes by the banner alone
+    # Measured: the grid opens in ~3s, moves take 0.4s each, the stream starts ~6.5s after ENTER
     countdown = Countdown(tv, what, (4 if playing is not None else 19) + 0.4 * moves + 7, opening)
     try:
         if playing is None:
-            via = await cold_start(tv, scr, tile, step, channel if recent else None)
-        elif channel:
-            via = await switch(scr, playing, tile, step, channel if recent else None)
+            via, tile = await cold_start(tv, scr, tile, step, channel, recent)
         else:
-            was, beside = last_watched(), neighbour(last_watched(), delta)
-            via, tile = "grid", await step_tile(scr, playing, delta, step)
-            if tile is None:
-                tile = playing
-                step("end of the list")
-                countdown.stop()
-                await toast(tv, two_lines("⏳ NO MORE CHANNELS THIS WAY ⏳", "STAYING ON THIS CHANNEL"))
+            via, tile = await switch(scr, playing, tile, step, channel, recent)
         step("ENTER, waiting for the picture")
         seen = await landed(scr, step)
         if via == "recent" and seen:                      # says nothing about where it is in All Channels
             tile = tile_of(seen)
-        if not channel and seen and beside and not (      # CH+/CH- set off from the wrong tile, as DStv's
-                min(int(was), int(beside)) <= int(seen) <= max(int(was), int(beside))):  # list has changed
-            channel = beside
         low, high = -1, LAST_TILE + 1                     # tiles known to be before and after the channel
         for _ in range(8):                                # landed on the wrong channel: hop to the right one
-            if not channel or seen in (channel, None):
+            if seen in (channel, None):
                 break
             if via == "recent":                           # misread a tile: go by All Channels instead
                 step(f"landed on {seen}, going to All Channels")
                 tile = tile_of(channel)
-                via = await switch(scr, tile_of(seen), tile, step)
+                via, tile = await switch(scr, tile_of(seen), tile, step, channel, recent=False)
                 seen = await landed(scr, step)
                 continue
             to = next_hop(channel, seen, tile, via == "top")
@@ -454,19 +441,15 @@ async def attempt(tv, playing, tile, channel, delta, what, step, opening=None, r
             if to >= high:
                 break                                     # nothing left between them: it isn't in the list
             step(f"landed on {seen}, going on to tile {to}")
-            if await switch(scr, tile, to, step) == "top":
-                via = "top"
-            tile, seen = to, await landed(scr, step)
+            how, tile = await switch(scr, tile, to, step, channel, recent=False)
+            via = "top" if how == "top" else via
+            seen = await landed(scr, step)
         if seen and via != "recent" and (via == "top" or not clashes(seen, tile, SEEN)):
             remember(seen, tile)
-        if channel and seen is None:
+        if seen is None:
             raise RuntimeError(f"Couldn't read the banner to check it's {channel}")  # never assume: go again
-        if channel and seen != channel:
+        if seen != channel:
             raise Landed(f"Wanted {channel} but the TV is showing {seen}", tile)
-        if seen is None:                                  # CH+/CH-: playing, but where is unknown, so the
-            STATE_FILE.unlink(missing_ok=True)            # next change starts from a fresh start of DStv
-            step(f"playing tile {tile}, but couldn't read the banner to check which channel")
-            return tile
         STATE_FILE.write_text(f"{tile}\n")
         LAST_WATCHED.write_text(f"{seen}\n")
         step(f"playing tile {tile}: {seen}, checked on the banner")
@@ -502,15 +485,17 @@ async def main(channel=None, delta=0, resuming=False):
     if delta and playing is None:
         channel = DEFAULT_CHANNEL                         # nothing known to step from: start at the usual one
         step(f"not sure what's playing, going to {channel}")
-    if channel:
-        tile = tile_of(channel)
-        if playing == tile and not was_off and last_watched() == channel:
-            step(f"already on {channel}")
+    elif delta:
+        channel = neighbour(last_watched(), delta)
+        if channel is None:
+            step("end of the list")
+            await toast(tv, two_lines("⏳ NO MORE CHANNELS THIS WAY ⏳", "STAYING ON THIS CHANNEL"))
             return
-        what = channel_label(channel)
-    else:
-        tile = playing + delta
-        what = channel_label(number_at(tile)) if number_at(tile) else ("THE NEXT CHANNEL" if delta > 0 else "THE PREVIOUS CHANNEL")
+    tile = tile_of(channel)
+    if playing == tile and not was_off and last_watched() == channel:
+        step(f"already on {channel}")
+        return
+    what = channel_label(channel)
     opening = "🌅 WAKING UP · NEXT TIME IS QUICKER" if playing is None else None
     if resuming:
         what = f"YOUR LAST WATCHED CHANNEL {channel}"
@@ -520,13 +505,13 @@ async def main(channel=None, delta=0, resuming=False):
                                   else "YOUR TV IS TURNING ON"))
     for go in range(1, TRIES + 1):
         try:
-            return await attempt(tv, playing, tile, channel, delta, what, step, opening, recent=go == 1)
+            return await attempt(tv, playing, tile, channel, what, step, opening, recent=go == 1)
         except Exception as err:
             await drop()
             if go == TRIES:
                 raise
             tv, _ = await connect(step)
-            if isinstance(err, Landed) and channel and tv.tv_state.current_app_id == DSTV_ID:
+            if isinstance(err, Landed) and tv.tv_state.current_app_id == DSTV_ID:
                 step(f"{err}, going on from there")       # the quick way again, from where it is
                 playing, tile = err.tile, tile_of(channel)
             else:
