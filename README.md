@@ -100,6 +100,7 @@ Local Network access):
 | Script | Does |
 |---|---|
 | `scripts/update.sh` | pull the latest code on the Pi and restart the service (asks for the Pi's password) |
+| `scripts/install-recovery.sh` | install the Wi-Fi watchdog (`recovery/`): if the Pi can't reach the router it resets Wi-Fi after 3 minutes, reloads the driver after 6 and reboots after 10; `--test` drops the Wi-Fi to check it comes back (asks for the Pi's password) |
 | `scripts/restart.sh` | restart the service (asks for the Pi's password) |
 | `scripts/logs.sh` | show the log and follow it; `scripts/logs.sh 500` for more history |
 | `scripts/channel.sh 212` | change channel (or `up`, `down`, `on`), showing each step |

@@ -37,4 +37,6 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now thatha-tv
 sudo systemctl restart thatha-tv
 
+sudo bash recovery/install.sh                    # Wi-Fi watchdog, and a system log that survives reboots
+
 echo "Remote running. Press a channel button to try it."
