@@ -154,16 +154,18 @@ async def connect(step, wake=True, known_off=False):
         if not wake:
             raise
     step("TV not answering (off, or not on this network), sending wake-up")
-    await asyncio.to_thread(power_on)
-    for _ in range(20):
+    waking = asyncio.ensure_future(asyncio.to_thread(power_on))
+    end = time.monotonic() + 45
+    while time.monotonic() < end:                         # it refuses connections until it's up: keep asking
         tv = WebOsClient(TV_IP, CLIENT_KEY, connect_timeout=3)
         try:
             await tv.connect()
             _tv = tv
+            await waking
             return tv, True
         except Exception as err:
             last = err
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.3)
     raise RuntimeError(f"Could not reach the TV at {TV_IP} after waking it: {last!r}")
 
 def last_watched():
@@ -357,7 +359,7 @@ async def cold_start(tv, scr, tile, step, channel, recent=True):
             break
     step("DStv in foreground")
     await scr.wait_until(profiles, 5)                     # splash screen > profile screen
-    await asyncio.sleep(0.5)
+    await asyncio.sleep(0.3)
     await tv.button("ENTER")                              # the first profile
     await asyncio.sleep(0.3)
     await scr.wait_until(home, 4)
