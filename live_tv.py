@@ -163,8 +163,16 @@ async def drop():
 
 RESTING = Path(__file__).parent / ".resting"           # there while on/off has only blanked the TV
 
+async def power_state(tv):
+    return (await tv.get_power_state()).get("state")
+
 async def screen_off(tv):
-    return (await tv.get_power_state()).get("state") == "Screen Off"
+    return await power_state(tv) == "Screen Off"
+
+async def standby(tv):
+    """Looks off but still answers on the network (LG's own off or auto-off, 'Active Standby'):
+    only a wake-up brings it back, and it refuses to blank or unblank the screen."""
+    return await power_state(tv) in ("Active Standby", "Power Off", "Suspend")   # aiowebostv's 'off' states
 
 async def rest(tv):
     """'Off' for the on/off button: no picture or sound, but DStv plays on, so that turning it back on
@@ -182,20 +190,33 @@ async def wake_up(tv):
     if tv.tv_state.current_app_id != DSTV_ID:
         return False
     scr = Screen(tv)
-    try:                                                  # playing video captures as black
-        return await scr.wait_until(lambda a: classify(a)[0] in ("dark", "player"), 2)
+    try:                                                  # playing video captures as black; the stream can
+        # rebuffer (spinner) and the panel takes a moment to come back, so 2s used to call it stopped
+        if await scr.wait_until(lambda a: classify(a)[0] in ("dark", "player", "loading"), 6):
+            return True
+        save_frame(scr.frame, "not_playing.png", log.info)
+        return False
     finally:
         await scr.close()
+
+def save_frame(frame, name, step):
+    """Keep a screenshot of something unexpected, for scripts/fetch-pictures.sh."""
+    if frame is not None:
+        Image.fromarray(frame.astype("uint8")).save(Path(__file__).parent / name)
+        step(f"saved the screen to {name}")
 
 async def connect(step, wake=True, known_off=False):
     """The kept connection if the TV still answers on it (saves ~1s a change), else a new one,
     waking the TV and waiting for it only if `wake`. Returns (tv, was_off). `known_off`: the caller
     has just found it off, so don't spend another 3s finding out."""
     global _tv
+    if known_off:
+        await drop()                                      # the kept one may answer from standby
     if _tv is not None:
         try:
             await asyncio.wait_for(_tv.get_power_state(), 2)
-            return _tv, False
+            if not wake or not await standby(_tv):
+                return _tv, False
         except Exception:
             await drop()
     tv = WebOsClient(TV_IP, CLIENT_KEY, connect_timeout=3)
@@ -204,7 +225,9 @@ async def connect(step, wake=True, known_off=False):
             raise ConnectionError("the TV is off")
         await tv.connect()
         _tv = tv
-        return tv, False
+        if not wake or not await standby(tv):
+            return tv, False
+        step("TV is in standby")
     except Exception:
         if not wake:
             raise
@@ -212,15 +235,25 @@ async def connect(step, wake=True, known_off=False):
     waking = asyncio.ensure_future(asyncio.to_thread(power_on))
     start = time.monotonic()
     end, look = start + 60, start + 15                    # it's normally up well within 15s
+    resend = start + 5
     while time.monotonic() < end:                         # it refuses connections until it's up: keep asking
-        tv = WebOsClient(TV_IP, CLIENT_KEY, connect_timeout=3)
         try:
-            await tv.connect()
-            _tv = tv
-            await waking
-            return tv, True
+            if _tv is None:
+                tv = WebOsClient(TV_IP, CLIENT_KEY, connect_timeout=3)
+                await tv.connect()
+                _tv = tv
+            if not await standby(_tv):                    # from standby it answers at once: wait for it
+                await waking                              # to be really on
+                return _tv, True
+            last = RuntimeError("still in standby")
+            if time.monotonic() > resend and waking.done():
+                resend = time.monotonic() + 5             # Wi-Fi can drop the wake-up: send it again
+                waking = asyncio.ensure_future(asyncio.to_thread(power_on))
+            await asyncio.sleep(0.5)
+            continue
         except Exception as err:
             last = err
+            await drop()
             await asyncio.sleep(0.3)
             if time.monotonic() > look:
                 look += 20
@@ -416,7 +449,10 @@ async def from_recent_label(scr, tile, step, channel, recent=True):
             return False
         spot = find_tile(a, channel) if recent else None
         return True
-    ready = await scr.wait_until(loaded, 6)
+    ready = await scr.wait_until(loaded, 10)             # a fresh start of DStv can take longer than 6s
+    if not ready:
+        step("Recently watched didn't show")
+        save_frame(scr.frame, "no_recent.png", step)
     if ready and recent and spot is None:                # the numbers may still have been fading in
         await scr.wait_until(loaded, 0.5)
     if spot or (ready and recent and tile_number(scr.frame, 1, 3)):  # there, or maybe further down
@@ -478,11 +514,15 @@ async def cold_start(tv, scr, tile, step, channel, recent=True):
         if tv.tv_state.current_app_id == DSTV_ID:
             break
     step("DStv in foreground")
-    await scr.wait_until(profiles, 5)                     # splash screen > profile screen
+    if not await scr.wait_until(profiles, 8):            # splash screen > profile screen
+        step("profile screen didn't show")
+        save_frame(scr.frame, "no_profiles.png", step)
     await asyncio.sleep(0.3)
     await tv.button("ENTER")                              # the first profile
     await asyncio.sleep(0.3)
-    await scr.wait_until(home, 4)
+    if not await scr.wait_until(home, 6):
+        step("DStv home didn't show")
+        save_frame(scr.frame, "no_home.png", step)
     await asyncio.sleep(0.3)
     step("profile chosen")
     await press(tv, ["LEFT", "DOWN", "DOWN"], delay=0.6)
@@ -509,7 +549,7 @@ class Landed(RuntimeError):
     def __init__(self, message, tile):
         super().__init__(message); self.tile = tile
 
-async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=True):
+async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=True, read_tiles=True):
     """One go at playing `channel`, thought to be at `tile`: from the grid if `playing` (the tile DStv
     is on) is known, else by restarting DStv. Returns the tile playing at the end."""
     moves = tile // 4 + tile % 4 if playing is None else len(grid_moves(playing, tile))
@@ -517,7 +557,7 @@ async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=T
         moves = 0
     scr = Screen(tv)
     scr.sure = False                                      # whether the tiles showed we're on the right one
-    scr.read_tiles = recent                               # a retry goes by the banner alone
+    scr.read_tiles = read_tiles                           # a retry walks All Channels by the banner alone
     # Measured: the grid opens in ~3s, moves take 0.4s each, the stream starts ~6.5s after ENTER
     countdown = Countdown(tv, what, (4 if playing is not None else 19) + 0.4 * moves + 7, opening)
     try:
@@ -615,7 +655,9 @@ async def main(channel=None, delta=0, resuming=False):
                                   else "YOUR TV IS TURNING ON"))
     for go in range(1, TRIES + 1):
         try:
-            return await attempt(tv, playing, tile, channel, what, step, opening, recent=go == 1)
+            # every go looks in Recently watched first (a wrong landing from it is put right by
+            # All Channels inside attempt); only the tile reading in All Channels is dropped on retries
+            return await attempt(tv, playing, tile, channel, what, step, opening, read_tiles=go == 1)
         except Exception as err:
             await drop()
             if go == TRIES:

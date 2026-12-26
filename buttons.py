@@ -199,6 +199,9 @@ class Remote:
         try:
             try:
                 tv, _ = await live_tv.connect(log.info, wake=False)
+                if await live_tv.standby(tv):             # looks off, answers anyway: it can't be blanked,
+                    log.info("The TV is in standby")      # only woken (mind_sound unmutes it after)
+                    raise ConnectionError("standby")
             except Exception:
                 channel = live_tv.last_watched()
                 log.info("Turning the TV on, to %s", channel)
