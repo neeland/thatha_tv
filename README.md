@@ -71,12 +71,13 @@ up". The service log lists which button goes to which channel when it starts.
 ## Using it
 
 - Press a channel's button. The TV turns on if needed and counts down with
-  "⏳ DO NOT TOUCH ANYTHING ⏳" messages, with "CHANNEL 203 IN 9 SECONDS"
+  "NOT ACCEPTING REMOTE INPUT UNTIL COMPLETE" messages, with "CHANNEL 203 IN 9 SECONDS"
   centred on a second line. If DStv is
   already playing a channel the Pi tuned, it takes about 10 seconds; otherwise
   (TV was off, or DStv was used by hand) it restarts DStv first, about 40.
-- Channel and on/off buttons pressed while it's changing are ignored, and the
-  TV says "DO NOT TOUCH ANYTHING". Volume works any time.
+- Channel and on/off buttons pressed while it's changing, or within 5 seconds
+  of on/off finishing, are ignored, and the TV says "NOT ACCEPTING REMOTE INPUT
+  UNTIL COMPLETE" (nothing is shown while it's going off). Volume works any time.
 - A button that isn't set up shows "That button is not set up".
 
 Every step waits for the TV screen to show what it expects (the TV takes a

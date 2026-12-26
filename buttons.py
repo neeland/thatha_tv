@@ -10,7 +10,7 @@ turns each button into a key press. The Flirc is programmed (Full Keyboard) so:
     mute            M              mute on/off (Mute works too)
 
 While the TV is changing channel, channel and power buttons are ignored and the
-TV says "do not touch anything"; volume and mute still work.
+TV says "not accepting remote input until complete"; volume and mute still work.
 """
 import asyncio
 import logging
@@ -31,6 +31,8 @@ VOLUME_KEYS = {ecodes.KEY_VOLUMEUP: "volume_up", ecodes.KEY_UP: "volume_up",    
 POWER_KEYS = {ecodes.KEY_P, ecodes.KEY_HOME, ecodes.KEY_HOMEPAGE, ecodes.KEY_POWER, ecodes.KEY_SLEEP}
 CHANGE_TIMEOUT = 300              # seconds before giving up on a stuck channel change, retries included
 WAIT_MESSAGE_EVERY = 5            # seconds between "please wait" pop-ups, so they don't pile up
+POWER_SETTLE = 5                  # seconds after on/off has finished before any channel or power press is taken:
+                                  # a second press while the TV is still going off or on restarted DStv in a loop
 
 log = logging.getLogger("buttons")
 PREPARE = Path(__file__).parent / ".prepare"         # scripts/prepare-channels.sh asks for prepare() with this
@@ -91,6 +93,8 @@ class Remote:
         elif self.preparing:
             self.waiting = code
             self.message(live_tv.two_lines(live_tv.DO_NOT_TOUCH, "ONE MOMENT PLEASE"))
+        elif self.busy == "power" and live_tv.RESTING.exists():
+            pass                                              # going off: no pop-up, it would show on turning on
         elif self.busy:
             self.message(live_tv.two_lines(live_tv.DO_NOT_TOUCH, "THE TV IS TURNING ON OR OFF" if self.busy == "power"
                                            else f"STILL CHANGING TO {self.busy}"))
@@ -221,12 +225,13 @@ class Remote:
                 return
             log.info("Picture and sound off, DStv plays on")
             await live_tv.rest(tv)
-            await asyncio.sleep(1)                            # a double press shouldn't turn it back on
         except Exception:
             log.exception("On/off failed")
         finally:
-            if self.busy == "power":
-                self.busy = None
+            # finish off (or on) first: ignore presses until the TV has settled, whichever way it went
+            self.busy = "power"
+            await asyncio.sleep(POWER_SETTLE)
+            self.busy = None
 
     async def change(self, what, **target):
         log.info("Changing to %s", target)

@@ -180,6 +180,11 @@ async def rest(tv):
     RESTING.touch()                                       # first, so the sound always gets put back
     await tv.set_mute(True)
     await tv.request("com.webos.service.tvpower/power/turnOffScreen", {"standbyMode": "active"})
+    for _ in range(25):                                   # done only once the TV says so, so the on/off
+        if await screen_off(tv):                          # button's settle time starts from really off
+            return
+        await asyncio.sleep(0.2)
+    log.info("The TV didn't report the screen off within 5s")
 
 async def wake_up(tv):
     """Undo rest(). Returns whether DStv is still playing."""
@@ -355,7 +360,7 @@ async def to_all_channels(scr, step):
         raise RuntimeError(f"Grid opened with tile {focus} highlighted, expected 101 at the top left")
     step("grid ready")
 
-DO_NOT_TOUCH = "⏳ DO NOT TOUCH ANYTHING ⏳"
+DO_NOT_TOUCH = "NOT ACCEPTING REMOTE INPUT UNTIL COMPLETE"   # ~343px of the toast's 394: no room for ⏳ either side
 
 def text_width(text):
     """Rough width in screenshot pixels of capitals in the toast's font, measured on this TV."""
