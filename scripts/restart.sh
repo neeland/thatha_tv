@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Restart the remote service on the Pi (asks for the Pi's password for sudo).
+# Restart the remote service on the Pi (sudo password from .env, else asks).
 set -euo pipefail
 source "$(dirname "$0")/_pi.sh"
-ssh -t "$PI" 'sudo systemctl restart thatha-tv && systemctl is-active thatha-tv'
+pi_sudo 'systemctl restart thatha-tv'
+sleep 5
+ssh "$PI" 'systemctl is-active thatha-tv'

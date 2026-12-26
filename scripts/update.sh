@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Pull the latest code on the Pi and restart the remote service on it (asks for the Pi's password for sudo).
+# Pull the latest code on the Pi and restart the remote service on it (sudo password from .env, else asks).
 set -euo pipefail
 source "$(dirname "$0")/_pi.sh"
-ssh -t "$PI" 'cd ~/thatha_tv && git pull && sudo systemctl restart thatha-tv && systemctl is-active thatha-tv && git log --oneline -1'
+# The pull's own hook would restart with sudo too, which can't ask for a password here: do it after instead
+ssh "$PI" 'cd ~/thatha_tv && old=$(git rev-parse HEAD) && git -c core.hooksPath=/dev/null pull -q --ff-only &&
+    { git diff --quiet "$old" HEAD -- requirements.txt || .venv/bin/pip install -q -r requirements.txt; } &&
+    git log --oneline -1'
+pi_sudo 'systemctl restart thatha-tv'
+sleep 5
+ssh "$PI" 'echo "service: $(systemctl is-active thatha-tv)"'
 
 # Offer to put every number button's channel in Recently watched, where changing to them is quickest.
 if [ -t 0 ]; then

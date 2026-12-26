@@ -14,6 +14,8 @@ TV says "📵 not accepting remote input 📵"; volume and mute still work.
 """
 import asyncio
 import logging
+import os
+import socket
 from logging.handlers import RotatingFileHandler
 import time
 from pathlib import Path
@@ -31,6 +33,10 @@ VOLUME_KEYS = {ecodes.KEY_VOLUMEUP: "volume_up", ecodes.KEY_UP: "volume_up",    
 POWER_KEYS = {ecodes.KEY_P, ecodes.KEY_HOME, ecodes.KEY_HOMEPAGE, ecodes.KEY_POWER, ecodes.KEY_SLEEP}
 CHANGE_TIMEOUT = 300              # seconds before giving up on a stuck channel change, retries included
 WAIT_MESSAGE_EVERY = 5            # seconds between "please wait" pop-ups, so they don't pile up
+RETRY_AFTER_FAILURE = 120         # seconds after a change failed in which on/off tries it again rather than going off
+POWER_TIMEOUT = CHANGE_TIMEOUT + 30   # on/off as a whole, turning on to a channel included
+STUCK_AFTER = CHANGE_TIMEOUT + 120    # busy this long means something hung: stop telling systemd all is
+                                      # well, so it restarts the service (WatchdogSec in its unit)
 POWER_SETTLE = 5                  # seconds after on/off has finished before any channel or power press is taken:
                                   # a second press while the TV is still going off or on restarted DStv in a loop
 
@@ -59,12 +65,47 @@ async def say(message):
 
 class Remote:
     def __init__(self):
+        self._busy, self.busy_since = None, None
         self.busy = None          # what's being changed to ("CHANNEL 203", "THE NEXT CHANNEL"), or "power"
         self.adjusting = False    # a volume step is on its way to the TV
         self.last_message = 0
         self.preparing = False    # going through the number buttons' channels
         self.waiting = None       # a button pressed meanwhile, for when the current channel is up
+        self.failed_at = None     # when the last channel change failed, so on/off can try it again
+        self.failed = None        # and what it was changing to
         self.tasks = set()        # keeps pop-ups and changes alive until they finish
+
+    @property
+    def busy(self):
+        return self._busy
+
+    @busy.setter
+    def busy(self, value):
+        if value and not self._busy:
+            self.busy_since = time.monotonic()
+        self._busy = value
+
+    async def heartbeat(self):
+        """Tell systemd every few seconds that buttons are still being handled. If the program locks up, or
+        stays busy far longer than anything takes, the heartbeat stops and systemd restarts it."""
+        address = os.environ.get("NOTIFY_SOCKET")
+        if not address:
+            return                                            # not run by systemd with a watchdog
+        if address.startswith("@"):
+            address = "\0" + address[1:]                     # abstract socket
+        stuck_logged = False
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            while True:
+                stuck = self.busy and time.monotonic() - self.busy_since > STUCK_AFTER
+                if not stuck:
+                    try:
+                        sock.sendto(b"WATCHDOG=1", address)
+                    except OSError:
+                        log.exception("Heartbeat to systemd failed")
+                elif not stuck_logged:
+                    stuck_logged = True
+                    log.error("Stuck on %s for %ds: letting systemd restart the service", self.busy, STUCK_AFTER)
+                await asyncio.sleep(5)
 
     def spawn(self, coro):
         task = asyncio.ensure_future(coro)
@@ -154,7 +195,15 @@ class Remote:
 
     async def mind_sound(self):
         """If the picture was brought back some other way (the LG remote, or the TV went off and on),
-        put the sound back too."""
+        put the sound back too. Never stops: a surprise is logged and it carries on."""
+        while True:
+            try:
+                await self.mind_sound_once()
+            except Exception:
+                log.exception("Checking the sound failed")
+                await asyncio.sleep(10)
+
+    async def mind_sound_once(self):
         while True:
             await asyncio.sleep(2)
             if PREPARE.exists() and not self.busy:
@@ -165,11 +214,12 @@ class Remote:
             if self.busy or self.adjusting or not live_tv.RESTING.exists():
                 continue
             try:
-                tv, _ = await live_tv.connect(log.info, wake=False)
-                if not self.busy and not await live_tv.screen_off(tv):
-                    await tv.set_mute(False)
-                    live_tv.RESTING.unlink(missing_ok=True)
-                    log.info("Picture was turned back on without the Pi: sound back on")
+                async with asyncio.timeout(30):               # a TV that stops answering can't stop this for good
+                    tv, _ = await live_tv.connect(log.info, wake=False)
+                    if not self.busy and not await live_tv.screen_off(tv):
+                        await tv.set_mute(False)
+                        live_tv.RESTING.unlink(missing_ok=True)
+                        log.info("Picture was turned back on without the Pi: sound back on")
             except Exception:
                 await asyncio.sleep(5)                        # really off
 
@@ -198,6 +248,16 @@ class Remote:
             self.adjusting = False
 
     async def power(self):
+        """on_off(), given up on if it takes too long, so the buttons can never stay ignored."""
+        try:
+            async with asyncio.timeout(POWER_TIMEOUT):
+                await self.on_off()
+        except TimeoutError:
+            log.error("On/off took over %ds, given up", POWER_TIMEOUT)
+        finally:
+            self.busy = None
+
+    async def on_off(self):
         """On/off: blank the picture and sound (DStv plays on), or bring them back. If the TV is really
         off, turn it on straight to the last channel watched."""
         try:
@@ -223,6 +283,12 @@ class Remote:
                     self.busy = live_tv.channel_label(channel)
                     await self.change(self.busy, channel=channel)
                 return
+            if self.failed_at and time.monotonic() - self.failed_at < RETRY_AFTER_FAILURE:
+                target = self.failed                      # "press the button again" was just on screen: do
+                log.info("The last change failed: trying %s again", target)  # that, don't blank it
+                self.busy = live_tv.channel_label(target["channel"]) if target.get("channel") else "THE NEXT CHANNEL"
+                await self.change(self.busy, **target)
+                return
             log.info("Picture and sound off, DStv plays on")
             await live_tv.rest(tv)
         except Exception:
@@ -240,9 +306,11 @@ class Remote:
                 await self.rouse()
                 await live_tv.main(**target)
             log.info("Done: %s", target)
+            self.failed_at = None
             return True
         except Exception:
             log.exception("Changing to %s failed", target)
+            self.failed_at, self.failed = time.monotonic(), target
             await say(live_tv.two_lines("⏳ SORRY, THAT DIDN'T WORK ⏳", "PLEASE PRESS THE BUTTON AGAIN"))
             return False
         finally:
@@ -264,6 +332,7 @@ async def listen(device, remote):
 async def main():
     remote = Remote()
     remote.spawn(remote.mind_sound())
+    remote.spawn(remote.heartbeat())
     listening = {}
     while True:                                               # pick up the receiver whenever it's plugged in
         for path in evdev.list_devices():

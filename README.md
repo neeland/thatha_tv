@@ -100,16 +100,18 @@ Local Network access):
 
 | Script | Does |
 |---|---|
-| `scripts/update.sh` | pull the latest code on the Pi and restart the service (asks for the Pi's password) |
-| `scripts/install-recovery.sh` | install the Wi-Fi watchdog (`recovery/`): if the Pi can't reach the router it resets Wi-Fi after 3 minutes, reloads the driver after 6 and reboots after 10; `--test` drops the Wi-Fi to check it comes back (asks for the Pi's password) |
+| `scripts/update.sh` | pull the latest code on the Pi and restart the service |
+| `scripts/install-recovery.sh` | install the Wi-Fi watchdog (`recovery/`): if the Pi can't reach the router it resets Wi-Fi after 3 minutes, reloads the driver after 6 and reboots after 10. Also turns on the Pi's hardware watchdog (a locked-up Pi reboots within 14s) and the service's (systemd restarts it if its heartbeat stops for 60s, which it does when a button action has hung for 7 minutes); `--test` drops the Wi-Fi to check it comes back |
 | `scripts/prepare-channels.sh` | play each number button's channel once, so they're all in Recently watched and quick to change to (about 3 minutes, TV on) |
-| `scripts/restart.sh` | restart the service (asks for the Pi's password) |
+| `scripts/restart.sh` | restart the service |
 | `scripts/logs.sh` | show the log and follow it; `scripts/logs.sh 500` for more history |
 | `scripts/channel.sh 212` | change channel (or `up`, `down`, `on`), showing each step |
 | `scripts/status.sh` | running?, which code, what's playing, channels learned |
 | `scripts/fetch-pictures.sh` | copy the screenshots saved when something couldn't be read into `pi-pictures/` |
 
-If `thatha-tv.local` doesn't resolve, give the Pi's address: `PI=thatha@192.168.10.x scripts/status.sh`.
+If `thatha-tv.local` doesn't resolve, the scripts try `192.168.10.203` (set `PI_IP` if it has moved), or give the
+Pi's address: `PI=thatha@192.168.10.x scripts/status.sh`. Scripts that need sudo read the Pi's password from
+`RASBERRY_PI_PASSWORD` in `.env` (git-ignored), else ask for it.
 The log is also kept in `~/thatha_tv/thatha_tv.log`, which survives reboots.
 
 ## Command line

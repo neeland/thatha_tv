@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run on the Pi with sudo: installs the Wi-Fi watchdog and keeps the system log across reboots.
+# Run on the Pi with sudo: installs the Wi-Fi watchdog, keeps the system log across reboots, and turns on
+# the watchdogs that reboot a locked-up Pi and restart a hung remote service.
 # With --test, also disconnects Wi-Fi shortly afterwards, to check that it comes back by itself.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -35,6 +36,24 @@ mkdir -p /etc/systemd/journald.conf.d /var/log/journal
 printf '[Journal]\nStorage=persistent\nSystemMaxUse=100M\n' > /etc/systemd/journald.conf.d/50-keep-log.conf
 systemctl restart systemd-journald
 journalctl --flush
+
+# The Pi's hardware watchdog: if the whole system locks up, it reboots by itself within 14s (the chip's
+# limit is about 15s). daemon-reexec makes systemd, which feeds it, pick this up now.
+mkdir -p /etc/systemd/system.conf.d
+printf '[Manager]\nRuntimeWatchdogSec=14\n' > /etc/systemd/system.conf.d/50-watchdog.conf
+systemctl daemon-reexec
+
+# The remote service tells systemd it's alive every 5s (buttons.py heartbeat) and stops if it has hung;
+# 60s without it and systemd restarts it. Only with code that sends it, or it would restart every minute.
+SERVICE_DIR="$(systemctl show -p WorkingDirectory --value thatha-tv 2>/dev/null || true)"
+if [ -n "$SERVICE_DIR" ] && grep -q 'WATCHDOG=1' "$SERVICE_DIR/buttons.py" 2>/dev/null; then
+    mkdir -p /etc/systemd/system/thatha-tv.service.d
+    printf '[Service]\nWatchdogSec=60\nNotifyAccess=main\n' > /etc/systemd/system/thatha-tv.service.d/50-watchdog.conf
+    echo "Remote service watchdog: on (restart the service for it to take effect)"
+else
+    rm -f /etc/systemd/system/thatha-tv.service.d/50-watchdog.conf
+    echo "Remote service watchdog: off (the code on the Pi doesn't send a heartbeat yet)"
+fi
 
 systemctl daemon-reload
 systemctl enable wifi-watchdog.timer

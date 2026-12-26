@@ -168,6 +168,7 @@ class Screen:
     def __init__(self, tv):
         self.tv = tv
         self.frame = None
+        self.patience = 1                                 # how much longer than usual to wait for a screen
         self.session = aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False))
 
     async def close(self):

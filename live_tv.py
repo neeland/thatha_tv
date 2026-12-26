@@ -355,7 +355,7 @@ async def to_all_channels(scr, step):
     """From the Recently watched tab's label to All Channels, with 101 highlighted."""
     await press(scr.tv, ["RIGHT"], delay=0.8)
     await scr.tv.button("DOWN")                           # > 101
-    focus, frame = await scr.wait_for("grid", 6)
+    focus, frame = await scr.wait_for("grid", 6 * scr.patience)
     if focus != (0, 0) or tab(frame) == "recent":
         raise RuntimeError(f"Grid opened with tile {focus} highlighted, expected 101 at the top left")
     step("grid ready")
@@ -454,7 +454,7 @@ async def from_recent_label(scr, tile, step, channel, recent=True):
             return False
         spot = find_tile(a, channel) if recent else None
         return True
-    ready = await scr.wait_until(loaded, 10)             # a fresh start of DStv can take longer than 6s
+    ready = await scr.wait_until(loaded, 10 * scr.patience)  # a fresh start of DStv can take longer than 6s
     if not ready:
         step("Recently watched didn't show")
         save_frame(scr.frame, "no_recent.png", step)
@@ -519,13 +519,13 @@ async def cold_start(tv, scr, tile, step, channel, recent=True):
         if tv.tv_state.current_app_id == DSTV_ID:
             break
     step("DStv in foreground")
-    if not await scr.wait_until(profiles, 8):            # splash screen > profile screen
+    if not await scr.wait_until(profiles, 8 * scr.patience):  # splash screen > profile screen
         step("profile screen didn't show")
         save_frame(scr.frame, "no_profiles.png", step)
     await asyncio.sleep(0.3)
     await tv.button("ENTER")                              # the first profile
     await asyncio.sleep(0.3)
-    if not await scr.wait_until(home, 6):
+    if not await scr.wait_until(home, 6 * scr.patience):
         step("DStv home didn't show")
         save_frame(scr.frame, "no_home.png", step)
     await asyncio.sleep(0.3)
@@ -554,7 +554,7 @@ class Landed(RuntimeError):
     def __init__(self, message, tile):
         super().__init__(message); self.tile = tile
 
-async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=True, read_tiles=True):
+async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=True, read_tiles=True, patience=1):
     """One go at playing `channel`, thought to be at `tile`: from the grid if `playing` (the tile DStv
     is on) is known, else by restarting DStv. Returns the tile playing at the end."""
     moves = tile // 4 + tile % 4 if playing is None else len(grid_moves(playing, tile))
@@ -563,6 +563,8 @@ async def attempt(tv, playing, tile, channel, what, step, opening=None, recent=T
     scr = Screen(tv)
     scr.sure = False                                      # whether the tiles showed we're on the right one
     scr.read_tiles = read_tiles                           # a retry walks All Channels by the banner alone
+    scr.patience = patience                               # a retry gives each DStv screen longer to show: going
+                                                          # again at the same pace failed the same way 3 times
     # Measured: the grid opens in ~3s, moves take 0.4s each, the stream starts ~6.5s after ENTER
     countdown = Countdown(tv, what, (4 if playing is not None else 19) + 0.4 * moves + 7, opening)
     try:
@@ -635,6 +637,8 @@ async def main(channel=None, delta=0, resuming=False):
             if tv.tv_state.current_app_id:                # quicker than starting it again. Anything else
                 break                                     # up (an input with no signal): start DStv now
             await asyncio.sleep(0.25)
+    if was_off:
+        step(f"TV is up, showing {tv.tv_state.current_app_id or 'nothing yet'}")  # where turning on spends its time
     if tv.tv_state.current_app_id != DSTV_ID:
         playing = None
     if delta and playing is None:
@@ -662,7 +666,8 @@ async def main(channel=None, delta=0, resuming=False):
         try:
             # every go looks in Recently watched first (a wrong landing from it is put right by
             # All Channels inside attempt); only the tile reading in All Channels is dropped on retries
-            return await attempt(tv, playing, tile, channel, what, step, opening, read_tiles=go == 1)
+            return await attempt(tv, playing, tile, channel, what, step, opening, read_tiles=go == 1,
+                                 patience=1 + 0.5 * (go - 1))
         except Exception as err:
             await drop()
             if go == TRIES:
