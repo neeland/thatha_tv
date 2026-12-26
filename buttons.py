@@ -10,7 +10,7 @@ turns each button into a key press. The Flirc is programmed (Full Keyboard) so:
     mute            M              mute on/off (Mute works too)
 
 While the TV is changing channel, channel and power buttons are ignored and the
-TV says "not accepting remote input until complete"; volume and mute still work.
+TV says "📵 not accepting remote input 📵"; volume and mute still work.
 """
 import asyncio
 import logging

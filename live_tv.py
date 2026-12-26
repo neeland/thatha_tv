@@ -360,7 +360,7 @@ async def to_all_channels(scr, step):
         raise RuntimeError(f"Grid opened with tile {focus} highlighted, expected 101 at the top left")
     step("grid ready")
 
-DO_NOT_TOUCH = "NOT ACCEPTING REMOTE INPUT UNTIL COMPLETE"   # ~343px of the toast's 394: no room for ⏳ either side
+DO_NOT_TOUCH = "📵 NOT ACCEPTING REMOTE INPUT 📵"   # ~262px of the toast's 394
 
 def text_width(text):
     """Rough width in screenshot pixels of capitals in the toast's font, measured on this TV."""
